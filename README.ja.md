@@ -12,10 +12,10 @@
 <p align="center">
   <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/v/release/Mithril-3d/CADThumb?style=flat-square&logo=github&label=release&color=0067c0" alt="Release" /></a>
   <a href="https://github.com/Mithril-3d/CADThumb/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mithril-3d/CADThumb/release.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=build" alt="Build Status" /></a>
-  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/downloads/Mithril-3d/CADThumb/total?style=flat-square&label=downloads&color=2ea880" alt="Downloads" /></a><br/>
+  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/downloads/Mithril-3d/CADThumb/total?style=flat-square&label=downloads&color=2ea880&cacheSeconds=3600" alt="Downloads" /></a><br/>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555555?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/formats-22%203D%2FCAD-3a94cc?style=flat-square" alt="22 Formats" />
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Mithril-3d/CADThumb?style=flat-square&label=license&color=333333" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Mithril-3d/CADThumb?style=flat-square&label=license&color=333333&cacheSeconds=86400" alt="License" /></a>
 </p>
 
 <p align="center">
