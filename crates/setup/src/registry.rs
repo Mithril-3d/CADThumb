@@ -1,0 +1,531 @@
+use std::collections::HashMap;
+use std::ffi::OsStr;
+use std::fs;
+use std::os::windows::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
+use std::ptr;
+
+use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_DWORD,
+    REG_OPTION_NON_VOLATILE, REG_SZ,
+};
+use windows_sys::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_FLUSH};
+
+use crate::i18n::FORMATS;
+
+pub const CLSID_STR: &str = "{7D3E8F4A-5C2B-4E19-9A61-3F8C2B1E4D90}";
+const THUMBNAIL_IID: &str = "{E357FCCD-A995-4576-B01F-234630154E96}";
+const CONFIG_ROOT: &str = r"Software\CADThumb";
+const COLORS_ROOT: &str = r"Software\CADThumb\Colors";
+const BACKUP_ROOT: &str = r"Software\CADThumb\Backup";
+const UNINSTALL_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CADThumb";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DetectedHandler {
+    CadThumb,
+    Other(String),
+    None,
+}
+
+#[derive(Debug, Clone)]
+pub struct SavedConfig {
+    pub background_style: u32, // 0=LightGradient, 1=White, 2=Dark, 3=Transparent, 4=Custom
+    pub background_color: [u8; 3],
+    pub colors: HashMap<String, [u8; 3]>,
+}
+
+fn to_wide(s: &str) -> Vec<u16> {
+    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+}
+
+fn install_dir() -> Result<PathBuf, String> {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .ok_or("LOCALAPPDATA environment variable is not set.")?;
+    Ok(base.join("CADThumb"))
+}
+
+#[cfg(feature = "embed-dll")]
+const EMBEDDED_DLL: &[u8] = include_bytes!("../../../target/release/CADThumb.dll");
+
+pub fn has_embedded_dll() -> bool {
+    cfg!(feature = "embed-dll")
+}
+
+pub fn find_source_dll() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    for name in ["CADThumb.dll", "cadthumb.dll"] {
+        let candidate = dir.join(name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn reg_get_sz_root(root: HKEY, subkey: &str, name: Option<&str>) -> Option<String> {
+    let subkey_w = to_wide(subkey);
+    let mut hkey: HKEY = ptr::null_mut();
+    let status = unsafe { RegOpenKeyExW(root, subkey_w.as_ptr(), 0, KEY_READ, &mut hkey) };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let name_w = name.map(to_wide);
+    let mut ty = 0u32;
+    let mut size = 0u32;
+    let status = unsafe {
+        RegQueryValueExW(
+            hkey,
+            name_w.as_ref().map_or(ptr::null(), |v| v.as_ptr()),
+            ptr::null_mut(),
+            &mut ty,
+            ptr::null_mut(),
+            &mut size,
+        )
+    };
+    if status != ERROR_SUCCESS || size == 0 {
+        unsafe { RegCloseKey(hkey) };
+        return None;
+    }
+    let mut buf = vec![0u16; (size as usize / 2) + 1];
+    let status = unsafe {
+        RegQueryValueExW(
+            hkey,
+            name_w.as_ref().map_or(ptr::null(), |v| v.as_ptr()),
+            ptr::null_mut(),
+            &mut ty,
+            buf.as_mut_ptr() as *mut u8,
+            &mut size,
+        )
+    };
+    unsafe { RegCloseKey(hkey) };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let s = String::from_utf16_lossy(&buf[..len]).trim().to_string();
+    if s.is_empty() { None } else { Some(s) }
+}
+
+fn reg_get_sz(subkey: &str, name: Option<&str>) -> Option<String> {
+    reg_get_sz_root(HKEY_CURRENT_USER, subkey, name)
+}
+
+fn reg_get_dword(subkey: &str, name: &str) -> Option<u32> {
+    let subkey_w = to_wide(subkey);
+    let mut hkey: HKEY = ptr::null_mut();
+    let status = unsafe {
+        RegOpenKeyExW(HKEY_CURRENT_USER, subkey_w.as_ptr(), 0, KEY_READ, &mut hkey)
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let name_w = to_wide(name);
+    let mut ty = 0u32;
+    let mut val = 0u32;
+    let mut size = 4u32;
+    let status = unsafe {
+        RegQueryValueExW(
+            hkey,
+            name_w.as_ptr(),
+            ptr::null_mut(),
+            &mut ty,
+            &mut val as *mut u32 as *mut u8,
+            &mut size,
+        )
+    };
+    unsafe { RegCloseKey(hkey) };
+    if status == ERROR_SUCCESS && ty == REG_DWORD {
+        Some(val)
+    } else {
+        None
+    }
+}
+
+fn reg_set_sz(subkey: &str, name: Option<&str>, value: &str) -> Result<(), String> {
+    let subkey_w = to_wide(subkey);
+    let mut hkey: HKEY = ptr::null_mut();
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            subkey_w.as_ptr(),
+            0,
+            ptr::null_mut(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            ptr::null(),
+            &mut hkey,
+            ptr::null_mut(),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegCreateKeyExW failed for {subkey} (code {status})"));
+    }
+    let name_w = name.map(to_wide);
+    let val_w = to_wide(value);
+    let status = unsafe {
+        RegSetValueExW(
+            hkey,
+            name_w.as_ref().map_or(ptr::null(), |v| v.as_ptr()),
+            0,
+            REG_SZ,
+            val_w.as_ptr() as *const u8,
+            (val_w.len() * 2) as u32,
+        )
+    };
+    unsafe { RegCloseKey(hkey) };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegSetValueExW failed for {subkey} (code {status})"));
+    }
+    Ok(())
+}
+
+fn reg_set_dword(subkey: &str, name: &str, value: u32) -> Result<(), String> {
+    let subkey_w = to_wide(subkey);
+    let mut hkey: HKEY = ptr::null_mut();
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            subkey_w.as_ptr(),
+            0,
+            ptr::null_mut(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            ptr::null(),
+            &mut hkey,
+            ptr::null_mut(),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegCreateKeyExW failed for {subkey} (code {status})"));
+    }
+    let name_w = to_wide(name);
+    let status = unsafe {
+        RegSetValueExW(
+            hkey,
+            name_w.as_ptr(),
+            0,
+            REG_DWORD,
+            &value as *const u32 as *const u8,
+            4,
+        )
+    };
+    unsafe { RegCloseKey(hkey) };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegSetValueExW DWORD failed for {subkey} (code {status})"));
+    }
+    Ok(())
+}
+
+fn reg_delete_tree(subkey: &str) {
+    let subkey_w = to_wide(subkey);
+    unsafe {
+        RegDeleteTreeW(HKEY_CURRENT_USER, subkey_w.as_ptr());
+    }
+}
+
+#[inline]
+pub fn pack_rgb(c: [u8; 3]) -> u32 {
+    ((c[0] as u32) << 16) | ((c[1] as u32) << 8) | (c[2] as u32)
+}
+
+#[inline]
+pub fn unpack_rgb(v: u32) -> [u8; 3] {
+    [((v >> 16) & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, (v & 0xFF) as u8]
+}
+
+/// Detects the currently registered Windows thumbnail provider for `ext`
+/// (following Windows Shell resolution order: HKCU -> HKLM -> ProgID -> SystemFileAssociations).
+pub fn detect_current_handler(ext: &str) -> DetectedHandler {
+    let ext_shell = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");
+    let sys_shell =
+        format!(r"Software\Classes\SystemFileAssociations\{ext}\ShellEx\{THUMBNAIL_IID}");
+
+    let mut clsid = reg_get_sz_root(HKEY_CURRENT_USER, &ext_shell, None)
+        .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &ext_shell, None));
+
+    if clsid.is_none() {
+        let ext_key = format!(r"Software\Classes\{ext}");
+        let prog_id = reg_get_sz_root(HKEY_CURRENT_USER, &ext_key, None)
+            .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &ext_key, None));
+        if let Some(pid) = prog_id {
+            let pid_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
+            clsid = reg_get_sz_root(HKEY_CURRENT_USER, &pid_shell, None)
+                .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &pid_shell, None));
+        }
+    }
+
+    if clsid.is_none() {
+        clsid = reg_get_sz_root(HKEY_CURRENT_USER, &sys_shell, None)
+            .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &sys_shell, None));
+    }
+
+    let Some(clsid) = clsid else {
+        return DetectedHandler::None;
+    };
+    if clsid.eq_ignore_ascii_case(CLSID_STR) {
+        return DetectedHandler::CadThumb;
+    }
+
+    DetectedHandler::Other(resolve_clsid_friendly_name(&clsid))
+}
+
+fn resolve_clsid_friendly_name(clsid: &str) -> String {
+    let clsid_key = format!(r"Software\Classes\CLSID\{clsid}");
+    let inproc_key = format!(r"{clsid_key}\InprocServer32");
+
+    let display = reg_get_sz_root(HKEY_CURRENT_USER, &clsid_key, None)
+        .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &clsid_key, None))
+        .unwrap_or_default();
+    let dll_path = reg_get_sz_root(HKEY_CURRENT_USER, &inproc_key, None)
+        .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &inproc_key, None))
+        .unwrap_or_default();
+
+    let combined = format!("{display} {dll_path}").to_ascii_lowercase();
+    if combined.contains("cadthumb") {
+        return "CADThumb".to_string();
+    }
+    if combined.contains("bambu") {
+        return "Bambu Studio".to_string();
+    }
+    if combined.contains("orca") {
+        return "OrcaSlicer".to_string();
+    }
+    if combined.contains("prusa") {
+        return "PrusaSlicer".to_string();
+    }
+    if combined.contains("f3d") {
+        return "F3D".to_string();
+    }
+    if combined.contains("solidworks") || combined.contains("sldthumbnail") {
+        return "SOLIDWORKS".to_string();
+    }
+    if combined.contains("powertoys") {
+        return "PowerToys".to_string();
+    }
+    if combined.contains("cura") {
+        return "Cura".to_string();
+    }
+    if combined.contains("blender") {
+        return "Blender".to_string();
+    }
+    if combined.contains("freecad") {
+        return "FreeCAD".to_string();
+    }
+    if combined.contains("fusion") || combined.contains("autodesk") {
+        return "Fusion 360".to_string();
+    }
+    if combined.contains("explorer3dpreview") {
+        return "Explorer3DPreview".to_string();
+    }
+    if combined.contains("microsoft") || combined.contains("windows\\system32") {
+        return "Windows".to_string();
+    }
+
+    if !display.is_empty() {
+        return display;
+    }
+    if !dll_path.is_empty() {
+        if let Some(stem) = Path::new(&dll_path).file_stem().and_then(|s| s.to_str()) {
+            return stem.to_string();
+        }
+    }
+    clsid.to_string()
+}
+
+pub fn load_config() -> SavedConfig {
+    let background_style = reg_get_dword(CONFIG_ROOT, "BackgroundStyle").unwrap_or(0);
+    let background_color = reg_get_dword(CONFIG_ROOT, "BackgroundColor")
+        .map(unpack_rgb)
+        .unwrap_or([240, 244, 248]);
+    let mut colors = HashMap::new();
+    for fmt in FORMATS {
+        let key = fmt.ext.trim_start_matches('.');
+        if let Some(v) = reg_get_dword(COLORS_ROOT, key) {
+            colors.insert(key.to_string(), unpack_rgb(v));
+        }
+    }
+    SavedConfig {
+        background_style,
+        background_color,
+        colors,
+    }
+}
+
+pub fn save_appearance_config(
+    background_style: u32,
+    background_color: [u8; 3],
+    colors: &HashMap<String, [u8; 3]>,
+) -> Result<(), String> {
+    reg_set_dword(CONFIG_ROOT, "BackgroundStyle", background_style)?;
+    reg_set_dword(CONFIG_ROOT, "BackgroundColor", pack_rgb(background_color))?;
+    for (k, &rgb) in colors {
+        reg_set_dword(COLORS_ROOT, k, pack_rgb(rgb))?;
+    }
+    Ok(())
+}
+
+/// Applies the user's extension selections, model colors, and background style.
+/// Checked extensions are registered to CADThumb (backing up previous handlers);
+/// unchecked extensions that were previously owned by CADThumb are restored.
+pub fn apply_settings(
+    selected_exts: &[&str],
+    source_dll: Option<&Path>,
+    background_style: u32,
+    background_color: [u8; 3],
+    colors: &HashMap<String, [u8; 3]>,
+) -> Result<usize, String> {
+    save_appearance_config(background_style, background_color, colors)?;
+
+    let dir = install_dir()?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create install dir: {e}"))?;
+
+    let write_dll = |dst: &Path| -> Result<(), String> {
+        if let Some(src) = source_dll {
+            fs::copy(src, dst)
+                .map(|_| ())
+                .map_err(|e| format!("Failed to copy CADThumb.dll: {e}"))
+        } else {
+            #[cfg(feature = "embed-dll")]
+            {
+                fs::write(dst, EMBEDDED_DLL)
+                    .map_err(|e| format!("Failed to extract embedded CADThumb.dll: {e}"))
+            }
+            #[cfg(not(feature = "embed-dll"))]
+            {
+                Err("CADThumb.dll was not found next to the setup executable.".to_string())
+            }
+        }
+    };
+
+    let mut target_dll = dir.join("CADThumb.dll");
+    if write_dll(&target_dll).is_err() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(1);
+        target_dll = dir.join(format!("CADThumb_{stamp}.dll"));
+        write_dll(&target_dll)?;
+    }
+
+    if let Ok(self_exe) = std::env::current_exe() {
+        let installed_setup = dir.join("CADThumb-Setup.exe");
+        if self_exe != installed_setup {
+            let _ = fs::copy(&self_exe, &installed_setup);
+        }
+    }
+
+    let dll_str = target_dll.to_string_lossy();
+    let clsid_key = format!(r"Software\Classes\CLSID\{CLSID_STR}");
+    let inproc_key = format!(r"{clsid_key}\InprocServer32");
+    reg_set_sz(&clsid_key, None, "CADThumb")?;
+    reg_set_dword(&clsid_key, "DisableProcessIsolation", 0)?;
+    reg_set_sz(&inproc_key, None, &dll_str)?;
+    reg_set_sz(&inproc_key, Some("ThreadingModel"), "Apartment")?;
+
+    let mut enabled_count = 0usize;
+    for fmt in FORMATS {
+        let ext = fmt.ext;
+        let is_selected = selected_exts.iter().any(|&s| s.eq_ignore_ascii_case(ext));
+        let safe = ext.trim_start_matches('.');
+        let backup_key = format!(r"{BACKUP_ROOT}\{safe}");
+        let ext_shell_key = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");
+        let sys_shell_key =
+            format!(r"Software\Classes\SystemFileAssociations\{ext}\ShellEx\{THUMBNAIL_IID}");
+
+        if is_selected {
+            let existing = reg_get_sz(&ext_shell_key, None);
+            if reg_get_sz(&backup_key, Some("Ext")).is_none() {
+                let _ = reg_set_sz(&backup_key, Some("Ext"), ext);
+                if let Some(prev) = existing {
+                    if !prev.eq_ignore_ascii_case(CLSID_STR) {
+                        let _ = reg_set_sz(&backup_key, Some("Previous"), &prev);
+                    }
+                }
+            }
+            reg_set_sz(&ext_shell_key, None, CLSID_STR)?;
+            reg_set_sz(&sys_shell_key, None, CLSID_STR)?;
+            enabled_count += 1;
+        } else {
+            // Restore previous handler if this extension was owned by CADThumb
+            if reg_get_sz(&ext_shell_key, None)
+                .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+                .unwrap_or(false)
+            {
+                if let Some(prev) = reg_get_sz(&backup_key, Some("Previous")) {
+                    let _ = reg_set_sz(&ext_shell_key, None, &prev);
+                } else {
+                    reg_delete_tree(&ext_shell_key);
+                }
+            }
+            if reg_get_sz(&sys_shell_key, None)
+                .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+                .unwrap_or(false)
+            {
+                reg_delete_tree(&sys_shell_key);
+            }
+        }
+    }
+
+    let installed_setup = dir.join("CADThumb-Setup.exe");
+    let uninstall_cmd = format!("\"{}\" --uninstall", installed_setup.to_string_lossy());
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("DisplayName"), "CADThumb");
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("DisplayVersion"), env!("CARGO_PKG_VERSION"));
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("Publisher"), "CADThumb");
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("InstallLocation"), &dir.to_string_lossy());
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("UninstallString"), &uninstall_cmd);
+    let _ = reg_set_dword(UNINSTALL_KEY, "NoModify", 1);
+    let _ = reg_set_dword(UNINSTALL_KEY, "NoRepair", 1);
+
+    notify_shell_change();
+    Ok(enabled_count)
+}
+
+pub fn uninstall() -> Result<(), String> {
+    for fmt in FORMATS {
+        let ext = fmt.ext;
+        let safe = ext.trim_start_matches('.');
+        let backup_key = format!(r"{BACKUP_ROOT}\{safe}");
+        let ext_shell_key = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");
+        let sys_shell_key =
+            format!(r"Software\Classes\SystemFileAssociations\{ext}\ShellEx\{THUMBNAIL_IID}");
+
+        if reg_get_sz(&ext_shell_key, None)
+            .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+            .unwrap_or(false)
+        {
+            if let Some(prev) = reg_get_sz(&backup_key, Some("Previous")) {
+                let _ = reg_set_sz(&ext_shell_key, None, &prev);
+            } else {
+                reg_delete_tree(&ext_shell_key);
+            }
+        }
+        if reg_get_sz(&sys_shell_key, None)
+            .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+            .unwrap_or(false)
+        {
+            reg_delete_tree(&sys_shell_key);
+        }
+    }
+
+    reg_delete_tree(&format!(r"Software\Classes\CLSID\{CLSID_STR}"));
+    reg_delete_tree(CONFIG_ROOT);
+    reg_delete_tree(UNINSTALL_KEY);
+
+    if let Ok(dir) = install_dir() {
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    notify_shell_change();
+    Ok(())
+}
+
+pub fn notify_shell_change() {
+    unsafe {
+        SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_FLUSH, ptr::null(), ptr::null());
+    }
+}

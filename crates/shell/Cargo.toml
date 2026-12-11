@@ -1,0 +1,22 @@
+[package]
+name = "cadthumb-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "CADThumb"
+crate-type = ["cdylib"]
+
+[dependencies]
+cadthumb-core = { path = "../core" }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+] }

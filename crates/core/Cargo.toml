@@ -1,0 +1,14 @@
+[package]
+name = "cadthumb-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+base64 = "0.22"
+cfb = "0.10"
+flate2 = "1.0"
+jpeg-decoder = { version = "0.3", default-features = false }
+png = "0.17"
+quick-xml = "0.37"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
