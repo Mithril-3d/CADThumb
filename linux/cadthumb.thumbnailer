@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=cadthumb-thumbnailer
+Exec=cadthumb-thumbnailer -s %s %i %o
+MimeType=model/stl;application/sla;application/vnd.ms-pki.stl;model/x.stl-binary;model/x.stl-ascii;model/3mf;application/vnd.ms-package.3dmanufacturing-3dmodel+xml;model/step;model/step+xml;application/step;application/STEP;model/obj;text/x-wavefront-obj;application/x-ply;model/ply;application/x-amf;model/amf;model/off;application/x-off;text/x-gcode;application/x-gcode;application/x-bgcode;model/gltf-binary;model/gltf+json;model/vrm;application/x-solidcraft;application/x-extension-fcstd;application/x-freecad;application/x-fusion360;application/x-blender;image/vnd.dxf;application/dxf;application/x-solidworks-part;application/x-solidworks-assembly;application/x-solidworks-drawing;

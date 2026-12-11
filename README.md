@@ -5,8 +5,17 @@
 <h1 align="center">CADThumb</h1>
 
 <p align="center">
-  <strong>Fast, native Rust 3D &amp; CAD thumbnail provider for Windows File Explorer</strong><br/>
+  <strong>Fast, native Rust 3D &amp; CAD thumbnail provider for Windows, macOS, and Linux</strong><br/>
   No .NET runtime · No background daemon · Per-extension colors &amp; handler control
+</p>
+
+<p align="center">
+  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/v/release/Mithril-3d/CADThumb?style=flat-square&logo=github&label=release&color=0067c0" alt="Release" /></a>
+  <a href="https://github.com/Mithril-3d/CADThumb/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mithril-3d/CADThumb/release.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=build" alt="Build Status" /></a>
+  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/downloads/Mithril-3d/CADThumb/total?style=flat-square&label=downloads&color=2ea880" alt="Downloads" /></a><br/>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555555?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/formats-22%203D%2FCAD-3a94cc?style=flat-square" alt="22 Formats" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Mithril-3d/CADThumb?style=flat-square&label=license&color=333333" alt="License" /></a>
 </p>
 
 <p align="center">
@@ -42,10 +51,29 @@
 
 ## Installation & How It Works
 
+### Windows
 1. Download **`CADThumb-Setup.exe`** (standalone all-in-one installer, ~3.4 MB) or **`CADThumb-Windows-x64.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases).
 2. Run `CADThumb-Setup.exe`, choose extensions, model colors, and background style, then click **Apply (Install)** (no admin prompt required).
 
-### What happens behind the scenes?
+### Linux (GNOME Files / Thunar / Nemo / Caja)
+- **Debian / Ubuntu (`.deb`)**:
+  ```bash
+  sudo apt install ./cadthumb_*_amd64.deb
+  ```
+- **Any Linux distro (`.tar.gz`, no root required)**:
+  ```bash
+  tar -xzf CADThumb-Linux-x64.tar.gz
+  cd CADThumb-Linux-x64
+  ./install.sh
+  ```
+  To uninstall: `./uninstall.sh`. Optional color/background config: `~/.config/cadthumb/config.ini`.
+
+### macOS (Finder Quick Look, macOS 12+ Universal arm64 / x86_64)
+1. Download and unzip **`CADThumb-macOS-universal.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases), then move **`CADThumb.app`** to `/Applications`.
+2. Because this open-source build is ad-hoc signed, allow it once on first launch (right-click → Open, or `xattr -dr com.apple.quarantine /Applications/CADThumb.app`).
+3. Launch `CADThumb.app` once to register the Quick Look extension, and enable **CADThumb Quick Look** in **System Settings → General → Login Items & Extensions → Quick Look** if needed.
+
+### What happens behind the scenes (Windows)?
 - `CADThumb-Setup.exe` extracts `CADThumb.dll` and copies itself into `%LOCALAPPDATA%\CADThumb\`.
 - It registers `CADThumb.dll` in your user registry (`HKCU\Software\Classes`) for the selected extensions, grants AppContainer read/execute permission to `%LOCALAPPDATA%\CADThumb`, and refreshes Windows' thumbnail cache without closing Explorer.
 - **You can delete the downloaded `CADThumb-Setup.exe` (e.g. from your Desktop or Downloads) after applying** — thumbnails will keep working.

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>CADThumb</string>
+    <key>CFBundleExecutable</key>
+    <string>CADThumb</string>
+    <key>CFBundleIconFile</key>
+    <string>CADThumb.icns</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.mithril3d.CADThumb</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>CADThumb</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>__VERSION__</string>
+    <key>CFBundleVersion</key>
+    <string>__VERSION__</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>12.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>UTImportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.stl</string>
+            <key>UTTypeDescription</key><string>STL 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>stl</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.3mf</string>
+            <key>UTTypeDescription</key><string>3MF 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>3mf</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.step</string>
+            <key>UTTypeDescription</key><string>STEP 3D CAD Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>step</string><string>stp</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.obj</string>
+            <key>UTTypeDescription</key><string>Wavefront OBJ 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>obj</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.ply</string>
+            <key>UTTypeDescription</key><string>PLY 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>ply</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.amf</string>
+            <key>UTTypeDescription</key><string>Additive Manufacturing File</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>amf</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.off</string>
+            <key>UTTypeDescription</key><string>Object File Format</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>off</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.gcode</string>
+            <key>UTTypeDescription</key><string>3D Printer G-code</string>
+            <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gcode</string><string>gco</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.bgcode</string>
+            <key>UTTypeDescription</key><string>Binary G-code</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>bgcode</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.glb</string>
+            <key>UTTypeDescription</key><string>glTF Binary 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>glb</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.gltf</string>
+            <key>UTTypeDescription</key><string>glTF 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.json</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gltf</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.vrm</string>
+            <key>UTTypeDescription</key><string>VRM 3D Model</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>vrm</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.sc</string>
+            <key>UTTypeDescription</key><string>SolidCraft Project</string>
+            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sc</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.fcstd</string>
+            <key>UTTypeDescription</key><string>FreeCAD Document</string>
+            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>fcstd</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.f3d</string>
+            <key>UTTypeDescription</key><string>Fusion 360 Archive</string>
+            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>f3d</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.blend</string>
+            <key>UTTypeDescription</key><string>Blender Project</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>blend</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.dxf</string>
+            <key>UTTypeDescription</key><string>AutoCAD DXF Drawing</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>dxf</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.sldprt</string>
+            <key>UTTypeDescription</key><string>SOLIDWORKS Part</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sldprt</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.sldasm</string>
+            <key>UTTypeDescription</key><string>SOLIDWORKS Assembly</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sldasm</string></array></dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.slddrw</string>
+            <key>UTTypeDescription</key><string>SOLIDWORKS Drawing</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>slddrw</string></array></dict>
+        </dict>
+    </array>
+</dict>
+</plist>

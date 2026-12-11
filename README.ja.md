@@ -5,8 +5,17 @@
 <h1 align="center">CADThumb</h1>
 
 <p align="center">
-  <strong>.NET 不要・Rust 製の高速 Windows エクスプローラー用 3D / CAD サムネイル拡張</strong><br/>
+  <strong>.NET 不要・Rust 製の高速 3D / CAD サムネイル拡張（Windows / macOS / Linux 対応）</strong><br/>
   常駐なし · 管理者権限不要 · 拡張子ごとの色設定・担当アプリ切替に対応
+</p>
+
+<p align="center">
+  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/v/release/Mithril-3d/CADThumb?style=flat-square&logo=github&label=release&color=0067c0" alt="Release" /></a>
+  <a href="https://github.com/Mithril-3d/CADThumb/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mithril-3d/CADThumb/release.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=build" alt="Build Status" /></a>
+  <a href="https://github.com/Mithril-3d/CADThumb/releases"><img src="https://img.shields.io/github/downloads/Mithril-3d/CADThumb/total?style=flat-square&label=downloads&color=2ea880" alt="Downloads" /></a><br/>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555555?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/formats-22%203D%2FCAD-3a94cc?style=flat-square" alt="22 Formats" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Mithril-3d/CADThumb?style=flat-square&label=license&color=333333" alt="License" /></a>
 </p>
 
 <p align="center">
@@ -42,10 +51,29 @@
 
 ## インストールと仕組み
 
+### Windows
 1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-Setup.exe`**（単体完結インストーラー・約 3.4 MB）または **`CADThumb-Windows-x64.zip`** をダウンロードします。
 2. `CADThumb-Setup.exe` を起動し、有効にしたい拡張子・モデル色・背景を選んで **「適用 (インストール)」** をクリックします（管理者権限は不要です）。
 
-### 内部で何をしている？ダウンロードした EXE は消していい？
+### Linux（GNOME Files / Thunar / Nemo / Caja）
+- **Debian / Ubuntu (`.deb`)**:
+  ```bash
+  sudo apt install ./cadthumb_*_amd64.deb
+  ```
+- **その他ディストリビューション（`.tar.gz`・root 不要）**:
+  ```bash
+  tar -xzf CADThumb-Linux-x64.tar.gz
+  cd CADThumb-Linux-x64
+  ./install.sh
+  ```
+  アンインストールは `./uninstall.sh`。色・背景の任意設定は `~/.config/cadthumb/config.ini` に記載できます。
+
+### macOS（Finder Quick Look、macOS 12+ Universal arm64 / x86_64）
+1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-macOS-universal.zip`** をダウンロードして展開し、**`CADThumb.app`** を `/Applications` に入れます。
+2. アドホック署名ビルドのため、初回のみ右クリック →「開く」（または `xattr -dr com.apple.quarantine /Applications/CADThumb.app`）で起動してください。
+3. 1 回起動すると Quick Look 拡張が登録されます。表示されない場合は **システム設定 → 一般 → ログイン項目と機能拡張 → クイックルック** で **CADThumb Quick Look** を ON にしてください。
+
+### 内部で何をしている？ダウンロードした EXE は消していい？（Windows）
 - 「適用 (インストール)」を押すと、EXE 内部に組み込まれている `CADThumb.dll` と設定ツール自身のコピーを **`%LOCALAPPDATA%\CADThumb\`** に配置し、Windows レジストリ（`HKCU\Software\Classes`）へ「選択した拡張子のサムネイルはこの DLL を使う」と登録します。
 - **適用後、デスクトップやダウンロードフォルダにあった元の `CADThumb-Setup.exe` は削除しても問題ありません。** サムネイル表示はそのまま動き続けます。
 - 後から色や拡張子を変更したい場合は、`%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe` を開いて再設定できます。

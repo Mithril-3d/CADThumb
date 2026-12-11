@@ -38,7 +38,7 @@ jobs:
         shell: pwsh
         run: .\build.ps1
 
-      - name: Upload build artifacts
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: CADThumb-Windows-x64
@@ -46,11 +46,130 @@ jobs:
             dist/CADThumb-Setup.exe
             dist/CADThumb-Windows-x64.zip
 
-      - name: Create GitHub Release (on tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run release tests (core, thumbnailer, ffi)
+        run: cargo test --release -p cadthumb-core -p cadthumb-thumbnailer -p cadthumb-ffi
+
+      - name: Build Linux tarball and .deb package
+        run: bash linux/build.sh
+
+      - name: End-to-end Linux thumbnailer & installer smoke test
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          tar -xzf dist/CADThumb-Linux-x64.tar.gz -C "$TMP_DIR"
+          bash "$TMP_DIR/CADThumb-Linux-x64/install.sh"
+          cat > "$TMP_DIR/sample.stl" <<'EOF'
+          solid tri
+            facet normal 0 0 1
+              outer loop
+                vertex 0 0 0
+                vertex 10 0 0
+                vertex 0 10 0
+              endloop
+            endfacet
+          endsolid tri
+          EOF
+          "$HOME/.local/bin/cadthumb-thumbnailer" -s 256 "$TMP_DIR/sample.stl" "$TMP_DIR/out.png"
+          test -s "$TMP_DIR/out.png"
+          file "$TMP_DIR/out.png" | grep -q "PNG image data, 256 x 256"
+          test -f "$HOME/.local/share/thumbnailers/cadthumb.thumbnailer"
+          bash "$TMP_DIR/CADThumb-Linux-x64/uninstall.sh"
+          rm -rf "$TMP_DIR"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CADThumb-Linux-x64
+          path: |
+            dist/CADThumb-Linux-x64.tar.gz
+            dist/cadthumb_*_amd64.deb
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (Universal arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run release tests (core, thumbnailer, ffi)
+        run: cargo test --release -p cadthumb-core -p cadthumb-thumbnailer -p cadthumb-ffi
+
+      - name: Build macOS Universal .app + Quick Look Extension
+        run: bash macos/build.sh
+
+      - name: End-to-end macOS bundle & CLI render smoke test
+        run: |
+          set -euo pipefail
+          test -d dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex
+          lipo -info dist/CADThumb.app/Contents/MacOS/CADThumb | grep -q "arm64"
+          lipo -info dist/CADThumb.app/Contents/MacOS/CADThumb | grep -q "x86_64"
+          lipo -info dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "arm64"
+          lipo -info dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "x86_64"
+          TMP_DIR="$(mktemp -d)"
+          cat > "$TMP_DIR/sample.stl" <<'EOF'
+          solid tri
+            facet normal 0 0 1
+              outer loop
+                vertex 0 0 0
+                vertex 10 0 0
+                vertex 0 10 0
+              endloop
+            endfacet
+          endsolid tri
+          EOF
+          cargo run --release -p cadthumb-thumbnailer -- -s 256 "$TMP_DIR/sample.stl" "$TMP_DIR/out.png"
+          test -s "$TMP_DIR/out.png"
+          file "$TMP_DIR/out.png" | grep -q "PNG image data, 256 x 256"
+          rm -rf "$TMP_DIR"
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CADThumb-macOS-universal
+          path: dist/CADThumb-macOS-universal.zip
+
+  release:
+    needs: [build-windows, build-linux, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/CADThumb-Setup.exe
-            dist/CADThumb-Windows-x64.zip
+          files: release-assets/*
           generate_release_notes: true

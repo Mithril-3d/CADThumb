@@ -1,0 +1,13 @@
+[package]
+name = "cadthumb-thumbnailer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cadthumb-thumbnailer"
+path = "src/main.rs"
+
+[dependencies]
+cadthumb-core = { path = "../core" }
+png = "0.17"
