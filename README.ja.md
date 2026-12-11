@@ -1,0 +1,90 @@
+<p align="center">
+  <img src="assets/CADThumb.png" width="96" height="96" alt="CADThumb アイコン" />
+</p>
+
+<h1 align="center">CADThumb</h1>
+
+<p align="center">
+  <strong>.NET 不要・Rust 製の高速 Windows エクスプローラー用 3D / CAD サムネイル拡張</strong><br/>
+  常駐なし · 管理者権限不要 · 拡張子ごとの色設定・担当アプリ切替に対応
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | 日本語
+</p>
+
+---
+
+## 主な特徴
+
+- **外部ランタイム完全不要**: 純 Rust＋CRT 静的リンクでビルドしているため、.NET ランタイムも VC++ 再頒布可能パッケージも OpenGL/DirectX 設定も不要です。
+- **常駐なし・タスクトレイ不要**: Windows 公式のシェル拡張（`IThumbnailProvider`）として動作します。普段の CPU・メモリ消費はゼロで、フォルダを開いた瞬間だけ Windows の隔離プロセス（`dllhost.exe`）が一時的に `CADThumb.dll` を呼び出してサムネイルを生成します。
+- **Z-buffer + 2×2 SSAA ソフトウェアラスタライザー**: 高密度 STL の三角形を間引かず全描画するため、穴あき・半透明化・前後破綻・白線（シーム）が起きません。
+- **STEP（B-Rep）ソリッド描画**: AP242 メッシュだけでなく、一般 CAD 出力の `ADVANCED_FACE`（穴あき平面・円柱・円錐・球・トーラス・B-Spline 曲面）とアセンブリ変換を直接ソリッド化します。
+- **拡張子ごとの担当アプリ確認＆カラーピッカー**: 各拡張子を現在どのアプリが担当しているか（`F3D`, `Bambu Studio`, `PowerToys`, `CADThumb`, `なし` 等）を一覧表示。チェック ON/OFF で自在に切り替えられ、モデル色（カラーピッカー）と背景（ライトグラデーション / 白 / ダーク / 透過 / カスタム色）も選べます。
+- **安全・元に戻せるインストール**: ユーザー単位（`HKCU`）で登録するため管理者権限（UAC）不要。既存の関連付け（共有 ProgID 含む）は自動バックアップされ、チェック OFF やアンインストール時に元へ戻ります。
+- **6 言語対応 UI**: 日本語 / English / 中文(简体) / 한국어 / Deutsch / Français（OS 言語自動判定＋画面内でリアルタイム切替）。
+
+---
+
+## 対応フォーマット（全 22 拡張子）
+
+| カテゴリ | 拡張子 | サムネイル処理方式 |
+| :--- | :--- | :--- |
+| **3D プリント / メッシュ** | `.stl`, `.obj`, `.ply`, `.amf`, `.off` | 3D ソリッド直接レンダリング |
+| **3MF / スライサー** | `.3mf`, `.gcode`, `.gco`, `.bgcode` | 内蔵画像（PNG / JPEG / QOI）を優先表示、未埋込時は 3D 生成 |
+| **glTF / VRM** | `.glb`, `.gltf`, `.vrm` | glTF 2.0 3D 直接レンダリング（ノード階層変換対応） |
+| **CAD** | `.step`, `.stp`, `.dxf` | STEP AP242 / B-Rep ソリッド化、DXF 3DFACE・図形描画 |
+| **CAD / CG プロジェクト** | `.sc` (SolidCraft), `.fcstd` (FreeCAD), `.f3d` (Fusion 360), `.blend` (Blender) | 内蔵プレビュー画像を高速抽出 |
+| **SOLIDWORKS** | `.sldprt`, `.sldasm`, `.slddrw` | OLE2 複合ファイルから内蔵プレビュー抽出 |
+
+---
+
+## インストールと仕組み
+
+1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-Setup.exe`**（単体完結インストーラー・約 2.6 MB）または **`CADThumb-Windows-x64.zip`** をダウンロードします。
+2. `CADThumb-Setup.exe` を起動し、有効にしたい拡張子・モデル色・背景を選んで **「適用 (インストール)」** をクリックします（管理者権限は不要です）。
+
+### 内部で何をしている？ダウンロードした EXE は消していい？
+- 「適用 (インストール)」を押すと、EXE 内部に組み込まれている `CADThumb.dll` と設定ツール自身のコピーを **`%LOCALAPPDATA%\CADThumb\`** に配置し、Windows レジストリ（`HKCU\Software\Classes`）へ「選択した拡張子のサムネイルはこの DLL を使う」と登録します。
+- **適用後、デスクトップやダウンロードフォルダにあった元の `CADThumb-Setup.exe` は削除しても問題ありません。** サムネイル表示はそのまま動き続けます。
+- 後から色や拡張子を変更したい場合は、`%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe` を開いて再設定できます。
+
+### アンインストール方法
+- **Windows の「設定 → アプリ → インストールされているアプリ → CADThumb → アンインストール」**（または設定画面内の「アンインストール」ボタン）を実行します。
+- Windows が `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe --uninstall` を自動で呼び出し、`CADThumb.dll` とレジストリを削除した上で、**以前の担当アプリ（F3D や Bambu Studio 等）を自動復元**します。
+
+---
+
+## CLI オプション
+
+```powershell
+# 未設定の推奨拡張子のみサイレントインストール
+.\CADThumb-Setup.exe --install
+
+# アンインストール（元の担当アプリへ復元）
+.\CADThumb-Setup.exe --uninstall
+
+# 任意の 3D ファイルを PNG として直接書き出し（検証用）
+# 構文: --render <入力ファイル> <出力.png> [サイズ] [#RRGGBB] [light|white|dark|transparent|#RRGGBB]
+.\CADThumb-Setup.exe --render model.step preview.png 256 #2EA880 transparent
+```
+
+---
+
+## ソースからのビルド
+
+要件: Windows x64 + Rust (`x86_64-pc-windows-msvc`)
+
+```powershell
+.\build.ps1
+cargo test --release
+```
+
+ビルド成果物は `dist\CADThumb-Setup.exe` と `dist\CADThumb-Windows-x64.zip` に出力されます。
+
+---
+
+## ライセンス
+
+[GNU General Public License v3.0 (GPL-3.0)](LICENSE)

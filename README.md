@@ -1,41 +1,91 @@
-# CADThumb — Native Windows 3D / CAD Thumbnail Provider
+<p align="center">
+  <img src="assets/CADThumb.png" width="96" height="96" alt="CADThumb icon" />
+</p>
 
-Windows 10 / 11 エクスプローラーで各種 3D・CAD・スライサーファイルのサムネイルを高速・高品質に表示する **完全ネイティブ x64 `IThumbnailProvider`** です。
+<h1 align="center">CADThumb</h1>
 
-.NET ランタイムや VC++ 再頒布可能パッケージに一切依存せず、単一のネイティブ DLL（約 1.2 MB）と多言語対応（6言語）のネイティブセットアップで動作します。
+<p align="center">
+  <strong>Fast, native Rust 3D &amp; CAD thumbnail provider for Windows File Explorer</strong><br/>
+  No .NET runtime · No background daemon · Per-extension colors &amp; handler control
+</p>
 
-## 主な特徴
+<p align="center">
+  English | <a href="README.ja.md">日本語</a>
+</p>
 
-- **外部ランタイム不要（Rust ネイティブ）**: CRT 静的リンクにより .NET も VC++ ランタイムも不要。
-- **6言語 i18n 対応**: 日本語 / English / 中文(简体) / 한국어 / Deutsch / Français（OS 言語から自動選択＋セットアップ画面でリアルタイム切替可能）。
-- **Z-buffer + 2x2 SSAA ソフトウェアラスタライザー**: 三角形の間引きなし、穴あき・前後破綻・白線（シーム）ゼロ、3点照明＋両面シェーディング＋形式別 Up 軸自動対応。
-- **STEP B-Rep ソリッド・テッセレーション**: AP242 メッシュだけでなく、一般 CAD 出力の `ADVANCED_FACE`（平面・穴あき平面・円柱・円錐・球・トーラス・B-Spline 曲面）とアセンブリ変換を直接ソリッド化。
-- **安全・非管理者インストール**: PowerShell 不要・UAC 不要のユーザー単位登録（`HKCU`）。既存関連付けの自動バックアップ＆復元、ZIP ボム対策、XXE 防止、COM 境界パニック保護を実装。
+---
 
-## 対応フォーマット（全 22 拡張子）
+## Highlights
 
-| カテゴリ | 拡張子 | 処理方式 |
+- **Zero runtime dependencies**: Written in pure Rust with static CRT linking — no .NET, no VC++ Redistributable, no OpenGL/DirectX setup required.
+- **No background process / no tray icon**: Uses Windows' official `IThumbnailProvider` shell extension. Windows only loads `CADThumb.dll` on demand in an isolated surrogate process (`dllhost.exe`) when you open a folder, caches the image, and unloads it.
+- **True Z-buffer + 2×2 SSAA rasterizer**: Renders full meshes without destructive triangle decimation — no holes or semi-transparent artifacts on dense STLs.
+- **Solid STEP (B-Rep) tessellation**: Renders `ADVANCED_FACE` surfaces (planes with holes, cylinders, cones, spheres, tori, B-splines) and assembly transforms as solid 3D models, not just wireframes.
+- **Per-extension handler inspection & color picker**: See which app currently handles each extension (e.g. `F3D`, `Bambu Studio`, `PowerToys`, `CADThumb`, or `None`), toggle CADThumb per extension, pick custom model colors, and choose background styles (`Light Gradient`, `White`, `Dark`, `Transparent`, or `Custom`).
+- **Safe & reversible**: Installs per-user (`HKCU`) without Administrator rights. Existing handlers (including shared ProgIDs) are backed up and restored automatically when unchecked or uninstalled.
+- **6-language UI**: English, 日本語, 中文 (简体), 한국어, Deutsch, Français (auto-detected with live switcher).
+
+---
+
+## Supported Formats (22 Extensions)
+
+| Category | Extensions | Thumbnail Method |
 | :--- | :--- | :--- |
-| **3Dプリント / メッシュ** | `.stl`, `.3mf`, `.obj`, `.ply`, `.amf`, `.off` | 直接 3D レンダリング（`.3mf` は埋め込みサムネイル優先） |
-| **glTF / VRM** | `.glb`, `.gltf`, `.vrm` | glTF 2.0 ノード階層変換付き 3D レンダリング |
-| **スライサー** | `.gcode`, `.gco`, `.bgcode` | 埋め込みサムネイル（PNG/JPEG/QOI）優先 / ツールパス 3D 描画 |
-| **CAD (汎用)** | `.step`, `.stp`, `.dxf` | STEP B-Rep ソリッド / AP242 / DXF 3DFACE・図形描画 |
-| **CAD / CG プロジェクト** | `.sc` (SolidCraft), `.fcstd` (FreeCAD), `.f3d` (Fusion 360), `.blend` (Blender) | 埋め込み高解像度サムネイル高速抽出 |
-| **SOLIDWORKS** | `.sldprt`, `.sldasm`, `.slddrw` | OLE2 複合ファイル埋め込みプレビュー抽出（既存ハンドラ優先保持） |
+| **3D Printing / Mesh** | `.stl`, `.obj`, `.ply`, `.amf`, `.off` | Direct 3D solid rendering |
+| **3MF / Slicer** | `.3mf`, `.gcode`, `.gco`, `.bgcode` | Embedded thumbnail (PNG / JPEG / QOI), falls back to 3D mesh/toolpath |
+| **glTF / VRM** | `.glb`, `.gltf`, `.vrm` | Direct glTF 2.0 3D rendering (with node transforms) |
+| **CAD** | `.step`, `.stp`, `.dxf` | STEP AP242 / B-Rep solid tessellation; DXF 3DFACE & vector drawing |
+| **CAD / CG Projects** | `.sc` (SolidCraft), `.fcstd` (FreeCAD), `.f3d` (Fusion 360), `.blend` (Blender) | Fast embedded preview extraction |
+| **SOLIDWORKS** | `.sldprt`, `.sldasm`, `.slddrw` | OLE2 compound document preview extraction |
 
-## インストール・使い方
+---
 
-1. `dist\CADThumb-Setup.exe` を起動します（`CADThumb.dll` を同じフォルダに配置）。
-2. 各拡張子の現在の担当アプリを確認し、CADThumb を使う形式・モデル色・背景を選んで「適用」をクリック（管理者権限不要・常駐なし）。
-3. CLI 検証: `.\dist\CADThumb-Setup.exe --render <ファイル> out.png 256 #E07A38 dark`
+## Installation & How It Works
 
-## ビルド
+1. Download **`CADThumb-Setup.exe`** (standalone all-in-one installer, ~2.6 MB) or **`CADThumb-Windows-x64.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases).
+2. Run `CADThumb-Setup.exe`, choose extensions, model colors, and background style, then click **Apply (Install)** (no admin prompt required).
+
+### What happens behind the scenes?
+- `CADThumb-Setup.exe` extracts `CADThumb.dll` and copies itself into `%LOCALAPPDATA%\CADThumb\`.
+- It registers `CADThumb.dll` in your user registry (`HKCU\Software\Classes`) for the selected extensions, grants AppContainer read/execute permission to `%LOCALAPPDATA%\CADThumb`, and refreshes Windows' thumbnail cache without closing Explorer.
+- **You can delete the downloaded `CADThumb-Setup.exe` (e.g. from your Desktop or Downloads) after applying** — thumbnails will keep working.
+- To change colors or extensions later, run `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe`.
+
+### Uninstall
+- Open **Windows Settings → Apps → Installed apps → CADThumb → Uninstall** (or click **Uninstall** inside `CADThumb-Setup.exe`).
+- Windows executes `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe --uninstall`, which removes `CADThumb.dll` and all registry entries and automatically restores your previous thumbnail handlers (such as `F3D` or `Bambu Studio`).
+
+---
+
+## CLI Usage
+
+```powershell
+# Silent install (unassigned recommended formats only)
+.\CADThumb-Setup.exe --install
+
+# Uninstall and restore previous handlers
+.\CADThumb-Setup.exe --uninstall
+
+# Render any supported file directly to PNG for testing
+# Syntax: --render <input> <output.png> [size] [#RRGGBB] [light|white|dark|transparent|#RRGGBB]
+.\CADThumb-Setup.exe --render model.step preview.png 256 #2EA880 transparent
+```
+
+---
+
+## Build from Source
+
+Requirements: Windows x64 + Rust (`x86_64-pc-windows-msvc`)
 
 ```powershell
 .\build.ps1
 cargo test --release
 ```
 
+Outputs are written to `dist\CADThumb-Setup.exe` and `dist\CADThumb-Windows-x64.zip`.
+
+---
+
 ## License
 
-[MIT](LICENSE)
+[GNU General Public License v3.0 (GPL-3.0)](LICENSE)

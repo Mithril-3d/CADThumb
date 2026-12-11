@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::os::windows::ffi::OsStrExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::ptr;
 
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
@@ -238,27 +240,54 @@ pub fn unpack_rgb(v: u32) -> [u8; 3] {
     [((v >> 16) & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, (v & 0xFF) as u8]
 }
 
-/// Detects the currently registered Windows thumbnail provider for `ext`
-/// (following Windows Shell resolution order: HKCU -> HKLM -> ProgID -> SystemFileAssociations).
+pub fn is_system_dark_mode() -> bool {
+    reg_get_dword(
+        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        "AppsUseLightTheme",
+    ) == Some(0)
+}
+
+/// Detects the currently registered Windows thumbnail provider for `ext`,
+/// matching Windows Explorer's actual precedence:
+/// UserChoice ProgID -> HKCU <ext> -> HKCU ProgID -> HKLM <ext> -> HKLM ProgID -> SystemFileAssociations.
 pub fn detect_current_handler(ext: &str) -> DetectedHandler {
     let ext_shell = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");
     let sys_shell =
         format!(r"Software\Classes\SystemFileAssociations\{ext}\ShellEx\{THUMBNAIL_IID}");
+    let uc_key =
+        format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{ext}\UserChoice");
 
-    let mut clsid = reg_get_sz_root(HKEY_CURRENT_USER, &ext_shell, None)
-        .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &ext_shell, None));
+    let lookup_progid_handler = |pid: &str| -> Option<String> {
+        let p_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
+        reg_get_sz_root(HKEY_CURRENT_USER, &p_shell, None)
+            .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &p_shell, None))
+    };
 
+    // 1. UserChoice ProgID (highest priority in Windows 10/11 Explorer)
+    let mut clsid = reg_get_sz_root(HKEY_CURRENT_USER, &uc_key, Some("ProgId"))
+        .and_then(|pid| lookup_progid_handler(&pid));
+
+    // 2. HKCU \<ext>\ShellEx
+    if clsid.is_none() {
+        clsid = reg_get_sz_root(HKEY_CURRENT_USER, &ext_shell, None);
+    }
+
+    // 3. HKCU / HKLM ProgID from \<ext> default value
     if clsid.is_none() {
         let ext_key = format!(r"Software\Classes\{ext}");
         let prog_id = reg_get_sz_root(HKEY_CURRENT_USER, &ext_key, None)
             .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &ext_key, None));
         if let Some(pid) = prog_id {
-            let pid_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
-            clsid = reg_get_sz_root(HKEY_CURRENT_USER, &pid_shell, None)
-                .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &pid_shell, None));
+            clsid = lookup_progid_handler(&pid);
         }
     }
 
+    // 4. HKLM \<ext>\ShellEx
+    if clsid.is_none() {
+        clsid = reg_get_sz_root(HKEY_LOCAL_MACHINE, &ext_shell, None);
+    }
+
+    // 5. SystemFileAssociations
     if clsid.is_none() {
         clsid = reg_get_sz_root(HKEY_CURRENT_USER, &sys_shell, None)
             .or_else(|| reg_get_sz_root(HKEY_LOCAL_MACHINE, &sys_shell, None));
@@ -372,6 +401,36 @@ pub fn save_appearance_config(
 /// Applies the user's extension selections, model colors, and background style.
 /// Checked extensions are registered to CADThumb (backing up previous handlers);
 /// unchecked extensions that were previously owned by CADThumb are restored.
+fn grant_appcontainer_read_exec(dir: &Path) {
+    // Allow Windows Explorer's AppContainer-isolated thumbnail surrogate (dllhost.exe)
+    // to load CADThumb.dll from %LOCALAPPDATA%\CADThumb without requiring Admin/Program Files.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = Command::new("icacls")
+        .arg(dir)
+        .args(["/grant", "*S-1-15-2-1:(OI)(CI)(RX)", "/T", "/Q"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+}
+
+fn find_prog_ids_for_ext(ext: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let ext_key = format!(r"Software\Classes\{ext}");
+    for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+        if let Some(pid) = reg_get_sz_root(root, &ext_key, None) {
+            if !pid.is_empty() && !out.iter().any(|x: &String| x.eq_ignore_ascii_case(&pid)) {
+                out.push(pid);
+            }
+        }
+    }
+    let uc_key = format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{ext}\UserChoice");
+    if let Some(pid) = reg_get_sz_root(HKEY_CURRENT_USER, &uc_key, Some("ProgId")) {
+        if !pid.is_empty() && !out.iter().any(|x: &String| x.eq_ignore_ascii_case(&pid)) {
+            out.push(pid);
+        }
+    }
+    out
+}
+
 pub fn apply_settings(
     selected_exts: &[&str],
     source_dll: Option<&Path>,
@@ -411,6 +470,7 @@ pub fn apply_settings(
         target_dll = dir.join(format!("CADThumb_{stamp}.dll"));
         write_dll(&target_dll)?;
     }
+    grant_appcontainer_read_exec(&dir);
 
     if let Ok(self_exe) = std::env::current_exe() {
         let installed_setup = dir.join("CADThumb-Setup.exe");
@@ -449,6 +509,65 @@ pub fn apply_settings(
             }
             reg_set_sz(&ext_shell_key, None, CLSID_STR)?;
             reg_set_sz(&sys_shell_key, None, CLSID_STR)?;
+
+            // Handle ProgID-level ShellEx safely (including shared ProgIDs like Prusa.Slicer.1 for .stl + .3mf)
+            for pid in find_prog_ids_for_ext(ext) {
+                let pid_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
+                let hkcu_pid = reg_get_sz_root(HKEY_CURRENT_USER, &pid_shell, None);
+                let hklm_pid = reg_get_sz_root(HKEY_LOCAL_MACHINE, &pid_shell, None);
+                let cur_pid_handler = hkcu_pid.clone().or(hklm_pid.clone());
+                if let Some(prev_pid) = cur_pid_handler {
+                    if !prev_pid.eq_ignore_ascii_case(CLSID_STR) {
+                        // Check if any UNSELECTED extension shares this ProgID; if so,
+                        // preserve prev_pid on that unselected extension's own key before decoupling.
+                        let mut shared_with_unselected = false;
+                        for other in FORMATS {
+                            if other.ext.eq_ignore_ascii_case(ext) {
+                                continue;
+                            }
+                            let other_selected = selected_exts
+                                .iter()
+                                .any(|&s| s.eq_ignore_ascii_case(other.ext));
+                            if !other_selected
+                                && find_prog_ids_for_ext(other.ext)
+                                    .iter()
+                                    .any(|p| p.eq_ignore_ascii_case(&pid))
+                            {
+                                shared_with_unselected = true;
+                                let other_shell = format!(
+                                    r"Software\Classes\{}\ShellEx\{THUMBNAIL_IID}",
+                                    other.ext
+                                );
+                                if reg_get_sz(&other_shell, None).is_none() {
+                                    let _ = reg_set_sz(&other_shell, None, &prev_pid);
+                                }
+                            }
+                        }
+
+                        let pid_backup = format!(r"{BACKUP_ROOT}\{safe}_progid");
+                        if reg_get_sz(&pid_backup, Some("ProgId")).is_none() {
+                            let _ = reg_set_sz(&pid_backup, Some("ProgId"), &pid);
+                            let _ = reg_set_sz(&pid_backup, Some("Previous"), &prev_pid);
+                            let _ = reg_set_dword(
+                                &pid_backup,
+                                "Decoupled",
+                                if shared_with_unselected && hkcu_pid.is_some() && hklm_pid.is_none() {
+                                    1
+                                } else {
+                                    0
+                                },
+                            );
+                        }
+
+                        if shared_with_unselected && hkcu_pid.is_some() && hklm_pid.is_none() {
+                            // Decouple shared HKCU ProgID so each extension uses its own <ext>\ShellEx
+                            reg_delete_tree(&pid_shell);
+                        } else {
+                            let _ = reg_set_sz(&pid_shell, None, CLSID_STR);
+                        }
+                    }
+                }
+            }
             enabled_count += 1;
         } else {
             // Restore previous handler if this extension was owned by CADThumb
@@ -468,20 +587,37 @@ pub fn apply_settings(
             {
                 reg_delete_tree(&sys_shell_key);
             }
+            let pid_backup = format!(r"{BACKUP_ROOT}\{safe}_progid");
+            if let Some(pid) = reg_get_sz(&pid_backup, Some("ProgId")) {
+                let pid_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
+                let decoupled = reg_get_dword(&pid_backup, "Decoupled").unwrap_or(0) == 1;
+                let owned_by_us = reg_get_sz(&pid_shell, None)
+                    .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+                    .unwrap_or(false);
+                if owned_by_us || decoupled {
+                    if let Some(prev) = reg_get_sz(&pid_backup, Some("Previous")) {
+                        let _ = reg_set_sz(&pid_shell, None, &prev);
+                    } else {
+                        reg_delete_tree(&pid_shell);
+                    }
+                }
+            }
         }
     }
 
     let installed_setup = dir.join("CADThumb-Setup.exe");
     let uninstall_cmd = format!("\"{}\" --uninstall", installed_setup.to_string_lossy());
+    let display_icon = format!("{},0", installed_setup.to_string_lossy());
     let _ = reg_set_sz(UNINSTALL_KEY, Some("DisplayName"), "CADThumb");
     let _ = reg_set_sz(UNINSTALL_KEY, Some("DisplayVersion"), env!("CARGO_PKG_VERSION"));
     let _ = reg_set_sz(UNINSTALL_KEY, Some("Publisher"), "CADThumb");
     let _ = reg_set_sz(UNINSTALL_KEY, Some("InstallLocation"), &dir.to_string_lossy());
+    let _ = reg_set_sz(UNINSTALL_KEY, Some("DisplayIcon"), &display_icon);
     let _ = reg_set_sz(UNINSTALL_KEY, Some("UninstallString"), &uninstall_cmd);
     let _ = reg_set_dword(UNINSTALL_KEY, "NoModify", 1);
     let _ = reg_set_dword(UNINSTALL_KEY, "NoRepair", 1);
 
-    notify_shell_change();
+    refresh_thumbnail_cache();
     Ok(enabled_count)
 }
 
@@ -510,6 +646,21 @@ pub fn uninstall() -> Result<(), String> {
         {
             reg_delete_tree(&sys_shell_key);
         }
+        let pid_backup = format!(r"{BACKUP_ROOT}\{safe}_progid");
+        if let Some(pid) = reg_get_sz(&pid_backup, Some("ProgId")) {
+            let pid_shell = format!(r"Software\Classes\{pid}\ShellEx\{THUMBNAIL_IID}");
+            let decoupled = reg_get_dword(&pid_backup, "Decoupled").unwrap_or(0) == 1;
+            let owned_by_us = reg_get_sz(&pid_shell, None)
+                .map(|v| v.eq_ignore_ascii_case(CLSID_STR))
+                .unwrap_or(false);
+            if owned_by_us || decoupled {
+                if let Some(prev) = reg_get_sz(&pid_backup, Some("Previous")) {
+                    let _ = reg_set_sz(&pid_shell, None, &prev);
+                } else {
+                    reg_delete_tree(&pid_shell);
+                }
+            }
+        }
     }
 
     reg_delete_tree(&format!(r"Software\Classes\CLSID\{CLSID_STR}"));
@@ -528,4 +679,34 @@ pub fn notify_shell_change() {
     unsafe {
         SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_FLUSH, ptr::null(), ptr::null());
     }
+}
+
+/// Safely refreshes Windows' thumbnail cache surrogate (dllhost.exe for Thumbnail Cache)
+/// without killing Explorer, clears unlocked thumbcache_*.db files, and flushes shell associations.
+pub fn refresh_thumbnail_cache() {
+    notify_shell_change();
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // Terminate only the dedicated Thumbnail Cache COM surrogate (never explorer.exe)
+    let _ = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "Get-CimInstance Win32_Process -Filter \"Name='dllhost.exe'\" | Where-Object { $_.CommandLine -like '*{AB8902B4-09CA-4BB6-B78D-A8F59079A8D5}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let cache_dir = PathBuf::from(local).join(r"Microsoft\Windows\Explorer");
+        if let Ok(entries) = fs::read_dir(&cache_dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let s = name.to_string_lossy().to_ascii_lowercase();
+                if s.starts_with("thumbcache_") && s.ends_with(".db") {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
+        }
+    }
+    notify_shell_change();
 }
