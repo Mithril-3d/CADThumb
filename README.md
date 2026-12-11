@@ -22,6 +22,10 @@
   English | <a href="README.ja.md">日本語</a>
 </p>
 
+<p align="center">
+  <img src="assets/screenshot-ui.png" width="760" alt="CADThumb Setup UI" />
+</p>
+
 ---
 
 ## Highlights

@@ -22,6 +22,10 @@
   <a href="README.md">English</a> | 日本語
 </p>
 
+<p align="center">
+  <img src="assets/screenshot-ui.png" width="760" alt="CADThumb 設定・セットアップ画面" />
+</p>
+
 ---
 
 ## 主な特徴
