@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #f3f3f3;
+    --surface: #ffffff;
+    --surface-2: #f8f9fa;
+    --border: #e2e4e8;
+    --border-strong: #cdd2d9;
+    --text: #181a1f;
+    --text-muted: #5c6370;
+    --text-subtle: #8b929e;
+    --accent: #0067c0;
+    --accent-hover: #005a9e;
+    --accent-fg: #ffffff;
+    --row-selected: rgba(0, 103, 192, 0.08);
+    --row-hover: #f5f7fa;
+    --switch-off: #c6cbd3;
+    --ok: #157a4b;
+    --err: #c42b1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e;
+      --surface: #252528;
+      --surface-2: #2c2c30;
+      --border: #38383d;
+      --border-strong: #4a4a52;
+      --text: #f2f2f5;
+      --text-muted: #a6abb5;
+      --text-subtle: #787d87;
+      --accent: #4cc2ff;
+      --accent-hover: #3db3f0;
+      --accent-fg: #101216;
+      --row-selected: rgba(76, 194, 255, 0.12);
+      --row-hover: #2d2d32;
+      --switch-off: #4d4d55;
+      --ok: #4cc38a;
+      --err: #ff6b6b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Yu Gothic UI", "Segoe UI", "Microsoft YaHei UI", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: block;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .ver-badge {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .select-ctrl {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* Main split */
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 272px;
+  }
+  .list-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .tab:hover { color: var(--text); background: var(--row-hover); }
+  .tab.active {
+    background: var(--surface-2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .quick-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .link-btn {
+    font-family: inherit;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 3px 5px;
+    border-radius: 4px;
+  }
+  .link-btn:hover { color: var(--text); background: var(--row-hover); }
+
+  /* Table */
+  .col-head {
+    display: grid;
+    grid-template-columns: 48px 80px 1fr 122px;
+    padding: 7px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+  .rows {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 48px 80px 1fr 122px;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .row:hover { background: var(--row-hover); }
+  .row.selected { background: var(--row-selected); }
+
+  /* Toggle switch */
+  .switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--switch-off);
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    padding: 0;
+  }
+  .switch.on { background: var(--accent); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.15s ease;
+  }
+  .switch.on::after { transform: translateX(14px); }
+
+  .ext {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .handler {
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .handler.muted { color: var(--text-subtle); }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+  .dot.cad { background: var(--accent); }
+  .dot.other { background: var(--text-muted); }
+
+  .color-cell {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .color-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .color-pill:hover { border-color: var(--accent); }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    flex-shrink: 0;
+  }
+  .color-text {
+    font-size: 11.5px;
+    color: var(--text-subtle);
+    padding-right: 4px;
+  }
+
+  /* Inspector pane */
+  .inspector {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .preview-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+  }
+  .preview-box.checker {
+    background-image:
+      linear-gradient(45deg, #d6dbe2 25%, transparent 25%),
+      linear-gradient(-45deg, #d6dbe2 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #d6dbe2 75%),
+      linear-gradient(-45deg, transparent 75%, #d6dbe2 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #eef1f5;
+  }
+  .preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .preview-tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(18, 22, 28, 0.72);
+    color: #fff;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    padding: 3px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    font-family: inherit;
+    font-size: 10.5px;
+    padding: 5px 2px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .bg-custom-row {
+    margin-top: 8px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bg-custom-row.show { display: flex; }
+
+  .palette {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .pal-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .pal-dot:hover { transform: scale(1.08); }
+  .pal-dot.active { border-color: var(--text); }
+
+  .color-input-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .color-input-wrap input[type="color"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .custom-btn {
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .embedded-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 18px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 12px;
+  }
+  .status {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status.ok { color: var(--ok); font-weight: 500; }
+  .status.err { color: var(--err); font-weight: 500; }
+  .footer-btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 15px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .btn:hover { background: var(--row-hover); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <img id="appIcon" alt="CADThumb">
+      <span class="brand-title">CADThumb</span>
+      <span class="ver-badge">v2.1</span>
+    </div>
+    <select id="langSelect" class="select-ctrl" aria-label="Language">
+      <option value="ja">日本語</option>
+      <option value="en">English</option>
+      <option value="zh">中文 (简体)</option>
+      <option value="ko">한국어</option>
+      <option value="de">Deutsch</option>
+      <option value="fr">Français</option>
+    </select>
+  </div>
+
+  <div class="main">
+    <div class="list-pane">
+      <div class="toolbar">
+        <div class="tabs" id="tabs"></div>
+        <div class="quick-actions">
+          <button class="link-btn" id="btnUnassigned"></button>
+          <button class="link-btn" id="btnAll"></button>
+          <button class="link-btn" id="btnClear"></button>
+        </div>
+      </div>
+
+      <div class="col-head">
+        <span id="colEnabled"></span>
+        <span id="colExt"></span>
+        <span id="colHandler"></span>
+        <span id="colColor" style="text-align:right"></span>
+      </div>
+
+      <div class="rows" id="rows"></div>
+    </div>
+
+    <div class="inspector">
+      <div>
+        <div class="section-label">
+          <span id="lblPreview"></span>
+          <span id="previewExtLabel" style="font-family:Consolas,monospace"></span>
+        </div>
+        <div id="previewBox" class="preview-box">
+          <img id="previewImg" alt="3D Preview">
+          <span class="preview-tag" id="previewTag">.step</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" id="lblBg"></div>
+        <div class="seg-group" id="bgGroup"></div>
+        <div class="bg-custom-row" id="bgCustomRow">
+          <span style="font-size:12px;color:var(--text-muted)" id="lblBgCustom"></span>
+          <label class="color-input-wrap">
+            <span class="color-pill"><span class="swatch" id="bgSwatch"></span><span id="bgHex">#F0F4F8</span></span>
+            <input type="color" id="bgColorPicker" value="#f0f4f8">
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" id="lblModelColor"></div>
+        <div id="colorControls">
+          <div class="palette" id="palette"></div>
+        </div>
+        <div id="embeddedInfo" class="embedded-note" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="status" id="statusText"></span>
+    <div class="footer-btns">
+      <button class="btn" id="btnUninstall"></button>
+      <button class="btn btn-primary" id="btnApply"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  ja: {
+    tabs: [["all","すべて"],["cad","CAD"],["mesh","メッシュ・CG"],["slicer","スライサー"]],
+    unassigned: "未設定のみ", all: "すべて選択", clear: "解除",
+    colEnabled: "有効", colExt: "拡張子", colHandler: "現在の担当アプリ", colColor: "色",
+    none: "なし", embedded: "内蔵画像",
+    preview: "ライブプレビュー", bg: "背景スタイル",
+    bgOpts: ["グラデ","白","ダーク","透過","カスタム"],
+    bgCustom: "背景色", modelColor: "モデル色", custom: "カスタム…",
+    embeddedNote: "この形式はファイル内の内蔵サムネイル画像をそのまま表示します。",
+    offNote: "トグルを ON にすると CADThumb でサムネイルを生成します。",
+    apply: "適用 (インストール)", uninstall: "アンインストール",
+    ready: "管理者権限不要 · 常駐なし · 元の担当アプリは自動バックアップ",
+    applied: "設定を適用しました。エクスプローラーのキャッシュを更新しました。",
+    uninstalled: "アンインストールが完了し、以前の関連付けを復元しました。"
+  },
+  en: {
+    tabs: [["all","All"],["cad","CAD"],["mesh","Mesh / CG"],["slicer","Slicer"]],
+    unassigned: "Unassigned", all: "Select All", clear: "Clear",
+    colEnabled: "On", colExt: "Ext", colHandler: "Current Handler", colColor: "Color",
+    none: "None", embedded: "Embedded",
+    preview: "Live Preview", bg: "Background",
+    bgOpts: ["Grad","White","Dark","Alpha","Custom"],
+    bgCustom: "Bg Color", modelColor: "Model Color", custom: "Custom…",
+    embeddedNote: "This format displays its embedded thumbnail image directly.",
+    offNote: "Turn the toggle ON to render thumbnails with CADThumb.",
+    apply: "Apply (Install)", uninstall: "Uninstall",
+    ready: "No admin required · No background daemon · Previous handlers backed up",
+    applied: "Settings applied. Explorer thumbnail cache has been refreshed.",
+    uninstalled: "Uninstalled and restored previous handlers."
+  },
+  zh: {
+    tabs: [["all","全部"],["cad","CAD"],["mesh","网格 / CG"],["slicer","切片"]],
+    unassigned: "仅未分配", all: "全选", clear: "清空",
+    colEnabled: "启用", colExt: "扩展名", colHandler: "当前处理程序", colColor: "颜色",
+    none: "无", embedded: "内置图像",
+    preview: "实时预览", bg: "背景样式",
+    bgOpts: ["渐变","白色","深色","透明","自定义"],
+    bgCustom: "背景色", modelColor: "模型颜色", custom: "自定义…",
+    embeddedNote: "此格式直接显示文件内置缩略图。",
+    offNote: "开启开关即可由 CADThumb 生成缩略图。",
+    apply: "应用 (安装)", uninstall: "卸载",
+    ready: "无需管理员权限 · 无后台常驻 · 自动备份原有程序",
+    applied: "设置已应用，已刷新资源管理器缩略图缓存。",
+    uninstalled: "卸载完成，已还原先前的文件关联。"
+  },
+  ko: {
+    tabs: [["all","전체"],["cad","CAD"],["mesh","메시 / CG"],["slicer","슬라이서"]],
+    unassigned: "미지정만", all: "모두 선택", clear: "해제",
+    colEnabled: "사용", colExt: "확장자", colHandler: "현재 담당 앱", colColor: "색상",
+    none: "없음", embedded: "내장 이미지",
+    preview: "실시간 미리보기", bg: "배경 스타일",
+    bgOpts: ["그라데","흰색","다크","투명","사용자"],
+    bgCustom: "배경색", modelColor: "모델 색상", custom: "사용자…",
+    embeddedNote: "이 형식은 파일에 내장된 썸네일 이미지를 그대로 표시합니다.",
+    offNote: "토글을 켜면 CADThumb에서 썸네일을 생성합니다.",
+    apply: "적용 (설치)", uninstall: "제거",
+    ready: "관리자 권한 불필요 · 상주 없음 · 기존 담당 앱 자동 백업",
+    applied: "설정이 적용되었습니다. 탐색기 썸네일 캐시를 갱신했습니다.",
+    uninstalled: "제거가 완료되었으며 이전 연결을 복원했습니다."
+  },
+  de: {
+    tabs: [["all","Alle"],["cad","CAD"],["mesh","Mesh / CG"],["slicer","Slicer"]],
+    unassigned: "Unzugewiesen", all: "Alle", clear: "Keine",
+    colEnabled: "Ein", colExt: "Endung", colHandler: "Aktueller Handler", colColor: "Farbe",
+    none: "Keine", embedded: "Eingebettet",
+    preview: "Live-Vorschau", bg: "Hintergrund",
+    bgOpts: ["Verlauf","Weiß","Dunkel","Alpha","Eigene"],
+    bgCustom: "Farbe", modelColor: "Modellfarbe", custom: "Eigene…",
+    embeddedNote: "Dieses Format zeigt das eingebettete Vorschaubild direkt an.",
+    offNote: "Schalten Sie den Regler ein, um CADThumb zu verwenden.",
+    apply: "Anwenden (Installieren)", uninstall: "Deinstallieren",
+    ready: "Ohne Admin · Kein Hintergrunddienst · Vorherige Handler gesichert",
+    applied: "Einstellungen angewendet. Explorer-Vorschaucache aktualisiert.",
+    uninstalled: "Deinstalliert und vorherige Zuordnungen wiederhergestellt."
+  },
+  fr: {
+    tabs: [["all","Tous"],["cad","CAD"],["mesh","Maillage / CG"],["slicer","Trancheur"]],
+    unassigned: "Non attribués", all: "Tous", clear: "Effacer",
+    colEnabled: "On", colExt: "Ext", colHandler: "Gestionnaire actuel", colColor: "Couleur",
+    none: "Aucun", embedded: "Intégrée",
+    preview: "Aperçu en direct", bg: "Arrière-plan",
+    bgOpts: ["Dégradé","Blanc","Sombre","Alpha","Perso"],
+    bgCustom: "Couleur", modelColor: "Couleur modèle", custom: "Perso…",
+    embeddedNote: "Ce format affiche directement sa miniature intégrée.",
+    offNote: "Activez l'interrupteur pour utiliser CADThumb.",
+    apply: "Appliquer (Installer)", uninstall: "Désinstaller",
+    ready: "Sans admin · Sans service en arrière-plan · Sauvegarde automatique",
+    applied: "Paramètres appliqués. Cache de l'Explorateur actualisé.",
+    uninstalled: "Désinstallation terminée et associations restaurées."
+  }
+};
+
+const QUICK_COLORS = ["#3A94CC", "#2EA880", "#E07A38", "#9C66CC", "#D9534F", "#64748B"];
+
+let state = {
+  lang: "ja",
+  tab: "all",
+  selectedExt: ".step",
+  bgStyle: 0,
+  bgColor: "#F0F4F8",
+  formats: []
+};
+
+function t() { return I18N[state.lang] || I18N.en; }
+
+function send(msg) {
+  if (window.ipc) window.ipc.postMessage(msg);
+}
+
+window.__onInit = function(data) {
+  state.lang = I18N[data.lang] ? data.lang : "en";
+  state.bgStyle = data.bgStyle || 0;
+  state.bgColor = (data.bgColor || "#F0F4F8").toUpperCase();
+  state.formats = data.formats || [];
+  const firstOn = state.formats.find(f => f.checked && !f.embedded) || state.formats[0];
+  if (firstOn) state.selectedExt = firstOn.ext;
+  if (data.iconDataUrl) document.getElementById("appIcon").src = data.iconDataUrl;
+  document.getElementById("langSelect").value = state.lang;
+  renderAll();
+  setStatus(t().ready, "");
+  requestPreview();
+};
+
+window.__onPreview = function(dataUrl) {
+  document.getElementById("previewImg").src = dataUrl;
+};
+
+window.__onApplied = function(data) {
+  if (data.ok) {
+    for (const u of data.handlers) {
+      const f = state.formats.find(x => x.ext === u.ext);
+      if (f) f.handler = u.handler;
+    }
+    renderRows();
+    setStatus(t().applied, "ok");
+  } else {
+    setStatus(data.error || "Error", "err");
+  }
+};
+
+window.__onUninstalled = function(data) {
+  if (data.ok) {
+    for (const u of data.handlers) {
+      const f = state.formats.find(x => x.ext === u.ext);
+      if (f) { f.handler = u.handler; f.checked = false; }
+    }
+    renderAll();
+    setStatus(t().uninstalled, "ok");
+  } else {
+    setStatus(data.error || "Error", "err");
+  }
+};
+
+function setStatus(msg, cls) {
+  const el = document.getElementById("statusText");
+  el.textContent = msg;
+  el.className = "status" + (cls ? " " + cls : "");
+}
+
+function requestPreview() {
+  const cur = state.formats.find(f => f.ext === state.selectedExt) || state.formats[0];
+  if (!cur) return;
+  const box = document.getElementById("previewBox");
+  box.className = "preview-box" + (state.bgStyle === 3 ? " checker" : "");
+  send(`preview|${cur.color}|${state.bgStyle}|${state.bgColor}`);
+}
+
+function renderAll() {
+  const tr = t();
+  document.getElementById("btnUnassigned").textContent = tr.unassigned;
+  document.getElementById("btnAll").textContent = tr.all;
+  document.getElementById("btnClear").textContent = tr.clear;
+  document.getElementById("colEnabled").textContent = tr.colEnabled;
+  document.getElementById("colExt").textContent = tr.colExt;
+  document.getElementById("colHandler").textContent = tr.colHandler;
+  document.getElementById("colColor").textContent = tr.colColor;
+  document.getElementById("lblPreview").textContent = tr.preview;
+  document.getElementById("lblBg").textContent = tr.bg;
+  document.getElementById("lblBgCustom").textContent = tr.bgCustom;
+  document.getElementById("lblModelColor").textContent = tr.modelColor;
+  document.getElementById("btnApply").textContent = tr.apply;
+  document.getElementById("btnUninstall").textContent = tr.uninstall;
+
+  // Tabs
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = "";
+  for (const [key, label] of tr.tabs) {
+    const count = key === "all" ? state.formats.length : state.formats.filter(f => f.cat === key).length;
+    const btn = document.createElement("button");
+    btn.className = "tab" + (state.tab === key ? " active" : "");
+    btn.textContent = `${label} (${count})`;
+    btn.onclick = () => { state.tab = key; renderAll(); };
+    tabsEl.appendChild(btn);
+  }
+
+  // Background buttons
+  const bgGroup = document.getElementById("bgGroup");
+  bgGroup.innerHTML = "";
+  tr.bgOpts.forEach((label, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "seg-btn" + (state.bgStyle === idx ? " active" : "");
+    btn.textContent = label;
+    btn.onclick = () => {
+      state.bgStyle = idx;
+      renderAll();
+      requestPreview();
+    };
+    bgGroup.appendChild(btn);
+  });
+
+  const bgCustomRow = document.getElementById("bgCustomRow");
+  bgCustomRow.className = "bg-custom-row" + (state.bgStyle === 4 ? " show" : "");
+  document.getElementById("bgSwatch").style.background = state.bgColor;
+  document.getElementById("bgHex").textContent = state.bgColor;
+  document.getElementById("bgColorPicker").value = state.bgColor.toLowerCase();
+
+  renderRows();
+  renderInspector();
+}
+
+function renderRows() {
+  const tr = t();
+  const rowsEl = document.getElementById("rows");
+  rowsEl.innerHTML = "";
+  const list = state.tab === "all" ? state.formats : state.formats.filter(f => f.cat === state.tab);
+
+  for (const f of list) {
+    const row = document.createElement("div");
+    row.className = "row" + (f.ext === state.selectedExt ? " selected" : "");
+    row.onclick = (e) => {
+      if (e.target.closest(".switch") || e.target.closest("input")) return;
+      state.selectedExt = f.ext;
+      renderRows();
+      renderInspector();
+      requestPreview();
+    };
+
+    const sw = document.createElement("button");
+    sw.className = "switch" + (f.checked ? " on" : "");
+    sw.onclick = (e) => {
+      e.stopPropagation();
+      f.checked = !f.checked;
+      state.selectedExt = f.ext;
+      renderRows();
+      renderInspector();
+      requestPreview();
+    };
+
+    const ext = document.createElement("span");
+    ext.className = "ext";
+    ext.textContent = f.ext;
+
+    const handler = document.createElement("span");
+    const isNone = !f.handler;
+    handler.className = "handler" + (isNone ? " muted" : "");
+    const dot = document.createElement("span");
+    dot.className = "dot" + (f.handler === "CADThumb" ? " cad" : (!isNone ? " other" : ""));
+    handler.appendChild(dot);
+    handler.appendChild(document.createTextNode(isNone ? tr.none : f.handler));
+
+    const colorCell = document.createElement("span");
+    colorCell.className = "color-cell";
+    if (!f.checked) {
+      const span = document.createElement("span");
+      span.className = "color-text";
+      span.textContent = "---";
+      colorCell.appendChild(span);
+    } else if (f.embedded) {
+      const span = document.createElement("span");
+      span.className = "color-text";
+      span.textContent = tr.embedded;
+      colorCell.appendChild(span);
+    } else {
+      const wrap = document.createElement("label");
+      wrap.className = "color-input-wrap";
+      wrap.onclick = (e) => e.stopPropagation();
+      const pill = document.createElement("span");
+      pill.className = "color-pill";
+      const swc = document.createElement("span");
+      swc.className = "swatch";
+      swc.style.background = f.color;
+      pill.appendChild(swc);
+      pill.appendChild(document.createTextNode(f.color.toUpperCase()));
+      const inp = document.createElement("input");
+      inp.type = "color";
+      inp.value = f.color.toLowerCase();
+      inp.oninput = (ev) => {
+        f.color = ev.target.value.toUpperCase();
+        state.selectedExt = f.ext;
+        swc.style.background = f.color;
+        pill.lastChild.textContent = f.color;
+        renderInspector();
+        requestPreview();
+      };
+      wrap.appendChild(pill);
+      wrap.appendChild(inp);
+      colorCell.appendChild(wrap);
+    }
+
+    row.appendChild(sw);
+    row.appendChild(ext);
+    row.appendChild(handler);
+    row.appendChild(colorCell);
+    rowsEl.appendChild(row);
+  }
+}
+
+function renderInspector() {
+  const tr = t();
+  const cur = state.formats.find(f => f.ext === state.selectedExt) || state.formats[0];
+  if (!cur) return;
+  document.getElementById("previewExtLabel").textContent = cur.ext;
+  document.getElementById("previewTag").textContent = cur.ext;
+
+  const colorCtrl = document.getElementById("colorControls");
+  const embInfo = document.getElementById("embeddedInfo");
+  if (!cur.checked) {
+    colorCtrl.style.display = "none";
+    embInfo.style.display = "block";
+    embInfo.textContent = tr.offNote;
+  } else if (cur.embedded) {
+    colorCtrl.style.display = "none";
+    embInfo.style.display = "block";
+    embInfo.textContent = tr.embeddedNote;
+  } else {
+    colorCtrl.style.display = "block";
+    embInfo.style.display = "none";
+    const pal = document.getElementById("palette");
+    pal.innerHTML = "";
+    for (const c of QUICK_COLORS) {
+      const b = document.createElement("button");
+      b.className = "pal-dot" + (cur.color.toUpperCase() === c ? " active" : "");
+      b.style.background = c;
+      b.title = c;
+      b.onclick = () => {
+        cur.color = c;
+        renderRows();
+        renderInspector();
+        requestPreview();
+      };
+      pal.appendChild(b);
+    }
+    const wrap = document.createElement("label");
+    wrap.className = "color-input-wrap";
+    const btn = document.createElement("span");
+    btn.className = "custom-btn";
+    btn.textContent = tr.custom;
+    const inp = document.createElement("input");
+    inp.type = "color";
+    inp.value = cur.color.toLowerCase();
+    inp.oninput = (ev) => {
+      cur.color = ev.target.value.toUpperCase();
+      renderRows();
+      renderInspector();
+      requestPreview();
+    };
+    wrap.appendChild(btn);
+    wrap.appendChild(inp);
+    pal.appendChild(wrap);
+  }
+}
+
+document.getElementById("langSelect").onchange = (e) => {
+  state.lang = e.target.value;
+  renderAll();
+  setStatus(t().ready, "");
+};
+document.getElementById("bgColorPicker").oninput = (e) => {
+  state.bgColor = e.target.value.toUpperCase();
+  document.getElementById("bgSwatch").style.background = state.bgColor;
+  document.getElementById("bgHex").textContent = state.bgColor;
+  requestPreview();
+};
+document.getElementById("btnAll").onclick = () => {
+  for (const f of state.formats) f.checked = true;
+  renderAll();
+  requestPreview();
+};
+document.getElementById("btnUnassigned").onclick = () => {
+  for (const f of state.formats) {
+    f.checked = (!f.handler || f.handler === "CADThumb") && f.recommended;
+  }
+  renderAll();
+  requestPreview();
+};
+document.getElementById("btnClear").onclick = () => {
+  for (const f of state.formats) f.checked = false;
+  renderAll();
+};
+document.getElementById("btnApply").onclick = () => {
+  const payload = state.formats.map(f => `${f.ext}:${f.checked ? 1 : 0}:${f.color}`).join(",");
+  send(`apply|${state.bgStyle}|${state.bgColor}|${payload}`);
+};
+document.getElementById("btnUninstall").onclick = () => {
+  send("uninstall");
+};
+
+window.addEventListener("DOMContentLoaded", () => send("init"));
+</script>
+</body>
+</html>

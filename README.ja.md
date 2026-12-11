@@ -42,7 +42,7 @@
 
 ## インストールと仕組み
 
-1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-Setup.exe`**（単体完結インストーラー・約 2.6 MB）または **`CADThumb-Windows-x64.zip`** をダウンロードします。
+1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-Setup.exe`**（単体完結インストーラー・約 3.4 MB）または **`CADThumb-Windows-x64.zip`** をダウンロードします。
 2. `CADThumb-Setup.exe` を起動し、有効にしたい拡張子・モデル色・背景を選んで **「適用 (インストール)」** をクリックします（管理者権限は不要です）。
 
 ### 内部で何をしている？ダウンロードした EXE は消していい？

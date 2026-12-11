@@ -51,7 +51,7 @@ fn install_dir() -> Result<PathBuf, String> {
 }
 
 #[cfg(feature = "embed-dll")]
-const EMBEDDED_DLL: &[u8] = include_bytes!("../../../target/release/CADThumb.dll");
+const EMBEDDED_DLL: &[u8] = include_bytes!(env!("CADTHUMB_DLL_PATH"));
 
 pub fn has_embedded_dll() -> bool {
     cfg!(feature = "embed-dll")
@@ -395,6 +395,15 @@ pub fn save_appearance_config(
     for (k, &rgb) in colors {
         reg_set_dword(COLORS_ROOT, k, pack_rgb(rgb))?;
     }
+    // Mirror colors to linked alias extensions (e.g. .gcode -> .gco)
+    for fmt in FORMATS {
+        let primary = fmt.ext.trim_start_matches('.');
+        if let Some(&rgb) = colors.get(primary) {
+            for alias in fmt.aliases {
+                reg_set_dword(COLORS_ROOT, alias.trim_start_matches('.'), pack_rgb(rgb))?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -487,10 +496,18 @@ pub fn apply_settings(
     reg_set_sz(&inproc_key, None, &dll_str)?;
     reg_set_sz(&inproc_key, Some("ThreadingModel"), "Apartment")?;
 
-    let mut enabled_count = 0usize;
+    // Build expanded (ext, is_selected) list including linked aliases (e.g. .gcode -> .gco)
+    let mut targets: Vec<(&str, bool)> = Vec::new();
     for fmt in FORMATS {
-        let ext = fmt.ext;
-        let is_selected = selected_exts.iter().any(|&s| s.eq_ignore_ascii_case(ext));
+        let is_selected = selected_exts.iter().any(|&s| s.eq_ignore_ascii_case(fmt.ext));
+        targets.push((fmt.ext, is_selected));
+        for &alias in fmt.aliases {
+            targets.push((alias, is_selected));
+        }
+    }
+
+    let mut enabled_count = 0usize;
+    for &(ext, is_selected) in &targets {
         let safe = ext.trim_start_matches('.');
         let backup_key = format!(r"{BACKUP_ROOT}\{safe}");
         let ext_shell_key = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");
@@ -521,22 +538,18 @@ pub fn apply_settings(
                         // Check if any UNSELECTED extension shares this ProgID; if so,
                         // preserve prev_pid on that unselected extension's own key before decoupling.
                         let mut shared_with_unselected = false;
-                        for other in FORMATS {
-                            if other.ext.eq_ignore_ascii_case(ext) {
+                        for &(other_ext, other_selected) in &targets {
+                            if other_ext.eq_ignore_ascii_case(ext) {
                                 continue;
                             }
-                            let other_selected = selected_exts
-                                .iter()
-                                .any(|&s| s.eq_ignore_ascii_case(other.ext));
                             if !other_selected
-                                && find_prog_ids_for_ext(other.ext)
+                                && find_prog_ids_for_ext(other_ext)
                                     .iter()
                                     .any(|p| p.eq_ignore_ascii_case(&pid))
                             {
                                 shared_with_unselected = true;
                                 let other_shell = format!(
-                                    r"Software\Classes\{}\ShellEx\{THUMBNAIL_IID}",
-                                    other.ext
+                                    r"Software\Classes\{other_ext}\ShellEx\{THUMBNAIL_IID}"
                                 );
                                 if reg_get_sz(&other_shell, None).is_none() {
                                     let _ = reg_set_sz(&other_shell, None, &prev_pid);
@@ -622,8 +635,10 @@ pub fn apply_settings(
 }
 
 pub fn uninstall() -> Result<(), String> {
-    for fmt in FORMATS {
-        let ext = fmt.ext;
+    let all_exts = FORMATS
+        .iter()
+        .flat_map(|f| std::iter::once(f.ext).chain(f.aliases.iter().copied()));
+    for ext in all_exts {
         let safe = ext.trim_start_matches('.');
         let backup_key = format!(r"{BACKUP_ROOT}\{safe}");
         let ext_shell_key = format!(r"Software\Classes\{ext}\ShellEx\{THUMBNAIL_IID}");

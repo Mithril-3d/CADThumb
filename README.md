@@ -42,7 +42,7 @@
 
 ## Installation & How It Works
 
-1. Download **`CADThumb-Setup.exe`** (standalone all-in-one installer, ~2.6 MB) or **`CADThumb-Windows-x64.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases).
+1. Download **`CADThumb-Setup.exe`** (standalone all-in-one installer, ~3.4 MB) or **`CADThumb-Windows-x64.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases).
 2. Run `CADThumb-Setup.exe`, choose extensions, model colors, and background style, then click **Apply (Install)** (no admin prompt required).
 
 ### What happens behind the scenes?
