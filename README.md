@@ -34,8 +34,8 @@
 - **No background process / no tray icon**: Uses Windows' official `IThumbnailProvider` shell extension. Windows only loads `CADThumb.dll` on demand in an isolated surrogate process (`dllhost.exe`) when you open a folder, caches the image, and unloads it.
 - **True Z-buffer + 2×2 SSAA rasterizer**: Renders full meshes without destructive triangle decimation — no holes or semi-transparent artifacts on dense STLs.
 - **Solid STEP (B-Rep) tessellation**: Renders `ADVANCED_FACE` surfaces (planes with holes, cylinders, cones, spheres, tori, B-splines) and assembly transforms as solid 3D models, not just wireframes.
-- **Per-extension handler inspection & color picker**: See which app currently handles each extension (e.g. `F3D`, `Bambu Studio`, `PowerToys`, `CADThumb`, or `None`), toggle CADThumb per extension, pick custom model colors, and choose background styles (`Light Gradient`, `White`, `Dark`, `Transparent`, or `Custom`).
-- **Safe & reversible**: Installs per-user (`HKCU`) without Administrator rights. Existing handlers (including shared ProgIDs) are backed up and restored automatically when unchecked or uninstalled.
+- **Unified modern GUI across Windows, macOS & Linux**: See which app currently handles each extension, toggle CADThumb per extension, preview 3D models live, pick custom model colors, and choose background styles (`Light Gradient`, `White`, `Dark`, `Transparent`, or `Custom`).
+- **Safe upgrades & reversible uninstall**: Overwrite-installing a newer version preserves your colors, settings, and original handler backups without leaving stale entries behind. Uninstalling restores your previous handlers cleanly.
 - **6-language UI**: English, 日本語, 中文 (简体), 한국어, Deutsch, Français (auto-detected with live switcher).
 
 ---
@@ -83,9 +83,11 @@
 - **You can delete the downloaded `CADThumb-Setup.exe` (e.g. from your Desktop or Downloads) after applying** — thumbnails will keep working.
 - To change colors or extensions later, run `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe`.
 
-### Uninstall
-- Open **Windows Settings → Apps → Installed apps → CADThumb → Uninstall** (or click **Uninstall** inside `CADThumb-Setup.exe`).
-- Windows executes `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe --uninstall`, which removes `CADThumb.dll` and all registry entries and automatically restores your previous thumbnail handlers (such as `F3D` or `Bambu Studio`).
+### Upgrading & Uninstall
+- **Upgrading**: Simply install or replace with the newer version on any OS — your colors, background settings, and original handler backups are preserved cleanly.
+- **Windows Uninstall**: Open **Windows Settings → Apps → Installed apps → CADThumb → Uninstall** (or click **Uninstall** inside `CADThumb-Setup.exe`). This removes `CADThumb.dll` and registry entries and automatically restores previous handlers (such as `F3D` or `Bambu Studio`).
+- **macOS Uninstall**: Click **Uninstall** in `CADThumb.app` to remove settings, then move `/Applications/CADThumb.app` to Trash (the bundled Quick Look extension is removed with it).
+- **Linux Uninstall**: Run `sudo apt remove cadthumb` (`.deb`) or `./uninstall.sh` (`.tar.gz`).
 
 ---
 
