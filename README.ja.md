@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 日本語
+  <a href="README.md">English</a> | 日本語 · <a href="CHANGELOG.md">更新履歴</a>
 </p>
 
 <p align="center">
