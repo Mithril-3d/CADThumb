@@ -17,21 +17,25 @@ else
   DEB_ARCH="$ARCH"
 fi
 
-cargo build --release -p cadthumb-thumbnailer
+cargo build --release -p cadthumb-thumbnailer -p cadthumb-setup
 
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT_DIR/target}"
-BIN="$TARGET_DIR/release/cadthumb-thumbnailer"
+BIN_THUMB="$TARGET_DIR/release/cadthumb-thumbnailer"
+BIN_SETUP="$TARGET_DIR/release/CADThumb-Setup"
 DIST="$ROOT_DIR/dist"
 STAGE="$DIST/CADThumb-Linux-${ARCH_LABEL}"
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
-install -m 755 "$BIN" "$STAGE/cadthumb-thumbnailer"
+install -m 755 "$BIN_THUMB" "$STAGE/cadthumb-thumbnailer"
+install -m 755 "$BIN_SETUP" "$STAGE/cadthumb-setup"
 install -m 755 "$ROOT_DIR/linux/install.sh" "$STAGE/install.sh"
 install -m 755 "$ROOT_DIR/linux/uninstall.sh" "$STAGE/uninstall.sh"
 install -m 644 "$ROOT_DIR/linux/cadthumb.thumbnailer" "$STAGE/cadthumb.thumbnailer"
 install -m 644 "$ROOT_DIR/linux/cadthumb-mime.xml" "$STAGE/cadthumb-mime.xml"
+install -m 644 "$ROOT_DIR/linux/cadthumb.desktop" "$STAGE/cadthumb.desktop"
+install -m 644 "$ROOT_DIR/assets/CADThumb.png" "$STAGE/cadthumb.png"
 install -m 644 "$ROOT_DIR/LICENSE" "$STAGE/LICENSE"
 install -m 644 "$ROOT_DIR/README.md" "$STAGE/README.md"
 
@@ -50,12 +54,17 @@ if command -v dpkg-deb >/dev/null 2>&1; then
            "$DEB_ROOT/usr/bin" \
            "$DEB_ROOT/usr/share/thumbnailers" \
            "$DEB_ROOT/usr/share/mime/packages" \
+           "$DEB_ROOT/usr/share/applications" \
+           "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps" \
            "$DEB_ROOT/usr/share/doc/cadthumb"
 
-  install -m 755 "$BIN" "$DEB_ROOT/usr/bin/cadthumb-thumbnailer"
+  install -m 755 "$BIN_THUMB" "$DEB_ROOT/usr/bin/cadthumb-thumbnailer"
+  install -m 755 "$BIN_SETUP" "$DEB_ROOT/usr/bin/cadthumb-setup"
   sed "s|^TryExec=.*|TryExec=/usr/bin/cadthumb-thumbnailer|; s|^Exec=.*|Exec=/usr/bin/cadthumb-thumbnailer -s %s %i %o|" \
     "$ROOT_DIR/linux/cadthumb.thumbnailer" > "$DEB_ROOT/usr/share/thumbnailers/cadthumb.thumbnailer"
   install -m 644 "$ROOT_DIR/linux/cadthumb-mime.xml" "$DEB_ROOT/usr/share/mime/packages/cadthumb-mime.xml"
+  sed "s|^Exec=.*|Exec=/usr/bin/cadthumb-setup|" "$ROOT_DIR/linux/cadthumb.desktop" > "$DEB_ROOT/usr/share/applications/cadthumb.desktop"
+  install -m 644 "$ROOT_DIR/assets/CADThumb.png" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/cadthumb.png"
   install -m 644 "$ROOT_DIR/LICENSE" "$DEB_ROOT/usr/share/doc/cadthumb/copyright"
 
   cat > "$DEB_ROOT/DEBIAN/control" <<EOF
@@ -65,10 +74,11 @@ Section: graphics
 Priority: optional
 Architecture: ${DEB_ARCH}
 Maintainer: CADThumb Contributors
-Description: Fast, native Rust 3D & CAD thumbnailer for Linux file managers
+Recommends: libwebkit2gtk-4.1-0
+Description: Fast, native Rust 3D & CAD thumbnailer and settings GUI for Linux
  Generates thumbnails for 22 3D/CAD formats (STL, 3MF, STEP, OBJ, PLY, AMF,
  OFF, G-code, BGCODE, glTF/GLB/VRM, DXF, SolidCraft, FreeCAD, Fusion 360,
- Blender, SOLIDWORKS) via XDG thumbnailer specification.
+ Blender, SOLIDWORKS) via XDG thumbnailer specification, with a modern GUI.
 EOF
 
   cat > "$DEB_ROOT/DEBIAN/postinst" <<'EOF'

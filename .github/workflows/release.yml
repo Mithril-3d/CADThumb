@@ -63,8 +63,13 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Run release tests (core, thumbnailer, ffi)
-        run: cargo test --release -p cadthumb-core -p cadthumb-thumbnailer -p cadthumb-ffi
+      - name: Install WebKitGTK & GTK3 dev libraries for Linux GUI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev
+
+      - name: Run release tests (core, thumbnailer, ffi, setup)
+        run: cargo test --release -p cadthumb-core -p cadthumb-thumbnailer -p cadthumb-ffi -p cadthumb-setup
 
       - name: Build Linux tarball and .deb package
         run: bash linux/build.sh
@@ -75,6 +80,8 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           tar -xzf dist/CADThumb-Linux-x64.tar.gz -C "$TMP_DIR"
           bash "$TMP_DIR/CADThumb-Linux-x64/install.sh"
+          test -x "$HOME/.local/bin/cadthumb-setup"
+          test -f "$HOME/.local/share/applications/cadthumb.desktop"
           cat > "$TMP_DIR/sample.stl" <<'EOF'
           solid tri
             facet normal 0 0 1
@@ -129,11 +136,13 @@ jobs:
       - name: End-to-end macOS bundle & CLI render smoke test
         run: |
           set -euo pipefail
-          test -d dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex
-          lipo -info dist/CADThumb.app/Contents/MacOS/CADThumb | grep -q "arm64"
-          lipo -info dist/CADThumb.app/Contents/MacOS/CADThumb | grep -q "x86_64"
-          lipo -info dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "arm64"
-          lipo -info dist/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "x86_64"
+          test -d dist/CADThumb-macOS/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex
+          test -f dist/CADThumb-macOS/CADThumb.app/Contents/Resources/ui.html
+          test -f dist/CADThumb-macOS/README_macOS.txt
+          lipo -info dist/CADThumb-macOS/CADThumb.app/Contents/MacOS/CADThumb | grep -q "arm64"
+          lipo -info dist/CADThumb-macOS/CADThumb.app/Contents/MacOS/CADThumb | grep -q "x86_64"
+          lipo -info dist/CADThumb-macOS/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "arm64"
+          lipo -info dist/CADThumb-macOS/CADThumb.app/Contents/PlugIns/CADThumbQuickLook.appex/Contents/MacOS/CADThumbQuickLook | grep -q "x86_64"
           TMP_DIR="$(mktemp -d)"
           cat > "$TMP_DIR/sample.stl" <<'EOF'
           solid tri

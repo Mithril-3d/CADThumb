@@ -1,20 +1,27 @@
 use std::collections::HashMap;
+#[cfg(windows)]
 use std::path::PathBuf;
 
 use base64::Engine as _;
-use cadthumb_core::mesh::{MeshData, Triangle, UpAxis, Vec3};
+use cadthumb_core::mesh::MeshData;
 use cadthumb_core::renderer::{render_mesh_with_options, BackgroundStyle, RenderOptions};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
+#[cfg(windows)]
 use tao::platform::windows::WindowExtWindows;
 use tao::window::WindowBuilder;
+#[cfg(windows)]
 use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+#[cfg(windows)]
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     LoadImageW, SendMessageW, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_DEFAULTCOLOR, WM_SETICON,
 };
-use wry::{WebContext, WebViewBuilder};
+#[cfg(windows)]
+use wry::WebContext;
+use wry::WebViewBuilder;
 
 use crate::i18n::{detect_lang, ColorMode, Lang, FORMATS};
 use crate::registry::{self, DetectedHandler};
@@ -139,46 +146,8 @@ fn build_init_json() -> String {
     )
 }
 
-/// Builds a lightweight sample CAD bracket mesh (with cylindrical boss) for live 3D preview.
 fn build_preview_sample_mesh() -> MeshData {
-    let mut tris = Vec::new();
-    let mut add_box = |x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32| {
-        let p = [
-            Vec3::new(x0, y0, z0), Vec3::new(x1, y0, z0), Vec3::new(x1, y1, z0), Vec3::new(x0, y1, z0),
-            Vec3::new(x0, y0, z1), Vec3::new(x1, y0, z1), Vec3::new(x1, y1, z1), Vec3::new(x0, y1, z1),
-        ];
-        let faces = [
-            (4, 5, 6, 7), (0, 3, 2, 1), (1, 2, 6, 5), (0, 4, 7, 3), (0, 1, 5, 4), (3, 7, 6, 2),
-        ];
-        for (a, b, c, d) in faces {
-            if let Some(t) = Triangle::new(p[a], p[b], p[c]) { tris.push(t); }
-            if let Some(t) = Triangle::new(p[a], p[c], p[d]) { tris.push(t); }
-        }
-    };
-    add_box(0.0, 40.0, 0.0, 30.0, 0.0, 12.0);
-    add_box(0.0, 12.0, 0.0, 30.0, 12.0, 34.0);
-
-    // Cylindrical boss on front plate
-    let segs = 28usize;
-    let cx = 26.0f32;
-    let cy = 15.0f32;
-    let r = 8.5f32;
-    let z0 = 12.0f32;
-    let z1 = 23.0f32;
-    let top_c = Vec3::new(cx, cy, z1);
-    for i in 0..segs {
-        let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
-        let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
-        let p00 = Vec3::new(cx + r * a0.cos(), cy + r * a0.sin(), z0);
-        let p10 = Vec3::new(cx + r * a1.cos(), cy + r * a1.sin(), z0);
-        let p11 = Vec3::new(cx + r * a1.cos(), cy + r * a1.sin(), z1);
-        let p01 = Vec3::new(cx + r * a0.cos(), cy + r * a0.sin(), z1);
-        if let Some(t) = Triangle::new(p00, p10, p11) { tris.push(t); }
-        if let Some(t) = Triangle::new(p00, p11, p01) { tris.push(t); }
-        if let Some(t) = Triangle::new(top_c, p01, p11) { tris.push(t); }
-    }
-
-    MeshData::new(tris, Vec::new(), UpAxis::ZUp).unwrap()
+    cadthumb_core::build_preview_sample_mesh()
 }
 
 fn render_preview_data_url(mesh: &MeshData, color: [u8; 3], bg_style: u32, bg_color: [u8; 3]) -> String {
@@ -222,6 +191,7 @@ pub fn run_gui() {
         .expect("Failed to create window");
 
     // Apply Windows 11 native dark title bar & embedded app icon
+    #[cfg(windows)]
     unsafe {
         let hwnd = window.hwnd() as windows_sys::Win32::Foundation::HWND;
         if registry::is_system_dark_mode() {
@@ -244,17 +214,25 @@ pub fn run_gui() {
         }
     }
 
-    let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("CADThumb")
-        .join("WebView2");
-    let _ = std::fs::create_dir_all(&data_dir);
-    let mut web_ctx = WebContext::new(Some(data_dir));
+    #[cfg(windows)]
+    let mut web_ctx = {
+        let data_dir = std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir)
+            .join("CADThumb")
+            .join("WebView2");
+        let _ = std::fs::create_dir_all(&data_dir);
+        WebContext::new(Some(data_dir))
+    };
 
     let sample_mesh = build_preview_sample_mesh();
 
-    let webview = WebViewBuilder::with_web_context(&mut web_ctx)
+    #[cfg(windows)]
+    let builder = WebViewBuilder::with_web_context(&mut web_ctx);
+    #[cfg(not(windows))]
+    let builder = WebViewBuilder::new();
+
+    let webview = builder
         .with_html(UI_HTML)
         .with_ipc_handler(move |req| {
             let msg = req.body();

@@ -2,6 +2,10 @@
 
 mod gui;
 mod i18n;
+#[cfg(windows)]
+mod registry;
+#[cfg(not(windows))]
+#[path = "linux_backend.rs"]
 mod registry;
 
 use std::collections::HashMap;

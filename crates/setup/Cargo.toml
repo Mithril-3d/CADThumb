@@ -17,6 +17,8 @@ cadthumb-core = { path = "../core" }
 png = "0.17"
 tao = "0.30"
 wry = "0.47"
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Globalization",

@@ -1,3 +1,4 @@
+#[cfg(windows)]
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub enum Lang {
     Fr,
 }
 
+#[cfg(windows)]
 pub fn detect_lang() -> Lang {
     let lang_id = unsafe { GetUserDefaultUILanguage() };
     match lang_id & 0x3FF {
@@ -19,6 +21,28 @@ pub fn detect_lang() -> Lang {
         0x07 => Lang::De,
         0x0C => Lang::Fr,
         _ => Lang::En,
+    }
+}
+
+#[cfg(not(windows))]
+pub fn detect_lang() -> Lang {
+    let raw = std::env::var("LC_ALL")
+        .or_else(|_| std::env::var("LC_MESSAGES"))
+        .or_else(|_| std::env::var("LANG"))
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if raw.starts_with("ja") {
+        Lang::Ja
+    } else if raw.starts_with("zh") {
+        Lang::Zh
+    } else if raw.starts_with("ko") {
+        Lang::Ko
+    } else if raw.starts_with("de") {
+        Lang::De
+    } else if raw.starts_with("fr") {
+        Lang::Fr
+    } else {
+        Lang::En
     }
 }
 

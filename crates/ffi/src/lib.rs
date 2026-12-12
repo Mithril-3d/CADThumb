@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, CStr};
 use std::fs;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -19,6 +19,7 @@ pub struct CadThumbImage {
 struct UserConfig {
     background: BackgroundStyle,
     colors: HashMap<String, [u8; 3]>,
+    disabled: HashSet<String>,
 }
 
 impl Default for UserConfig {
@@ -26,6 +27,7 @@ impl Default for UserConfig {
         Self {
             background: BackgroundStyle::LightGradient,
             colors: HashMap::new(),
+            disabled: HashSet::new(),
         }
     }
 }
@@ -82,6 +84,13 @@ fn load_user_config() -> UserConfig {
         let val = v.trim();
         if key == "background" {
             cfg.background = parse_bg(val);
+        } else if key == "disabled" {
+            for item in val.split(',') {
+                let ext = item.trim().trim_start_matches('.').to_ascii_lowercase();
+                if !ext.is_empty() {
+                    cfg.disabled.insert(ext);
+                }
+            }
         } else if let Some(ext) = key.strip_prefix("color.") {
             if let Some(rgb) = parse_hex_rgb(val) {
                 cfg.colors.insert(ext.trim_start_matches('.').to_string(), rgb);
@@ -118,6 +127,12 @@ pub unsafe extern "C" fn cadthumb_render_file(
             .extension()
             .and_then(|s| s.to_str())
             .map(|s| s.to_ascii_lowercase());
+        if let Some(ref k) = ext_key {
+            let linked = if k == "gco" { "gcode" } else { k.as_str() };
+            if cfg.disabled.contains(k) || cfg.disabled.contains(linked) {
+                return Err(());
+            }
+        }
 
         let img = cadthumb_core::render_thumbnail_from_path_with_resolver(
             file_path,
@@ -163,6 +178,52 @@ pub unsafe extern "C" fn cadthumb_render_file(
 pub unsafe extern "C" fn cadthumb_free_image(image: CadThumbImage) {
     if !image.pixels.is_null() && image.len > 0 {
         let slice_ptr = ptr::slice_from_raw_parts_mut(image.pixels, image.len);
+        let _ = Box::from_raw(slice_ptr);
+    }
+}
+
+/// Renders the sample CAD bracket mesh to PNG bytes for live UI preview.
+#[no_mangle]
+pub unsafe extern "C" fn cadthumb_render_preview_png(
+    size: u32,
+    r: u8,
+    g: u8,
+    b: u8,
+    bg_style: u32,
+    bg_r: u8,
+    bg_g: u8,
+    bg_b: u8,
+    out_png: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if out_png.is_null() || out_len.is_null() {
+        return -1;
+    }
+    *out_png = ptr::null_mut();
+    *out_len = 0;
+
+    let res = catch_unwind(AssertUnwindSafe(|| {
+        cadthumb_core::render_preview_png(size, [r, g, b], bg_style, [bg_r, bg_g, bg_b])
+    }));
+    match res {
+        Ok(bytes) if !bytes.is_empty() => {
+            let mut boxed = bytes.into_boxed_slice();
+            let len = boxed.len();
+            let ptr = boxed.as_mut_ptr();
+            std::mem::forget(boxed);
+            *out_png = ptr;
+            *out_len = len;
+            0
+        }
+        _ => -2,
+    }
+}
+
+/// Releases a byte buffer allocated by `cadthumb_render_preview_png`.
+#[no_mangle]
+pub unsafe extern "C" fn cadthumb_free_bytes(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() && len > 0 {
+        let slice_ptr = ptr::slice_from_raw_parts_mut(ptr, len);
         let _ = Box::from_raw(slice_ptr);
     }
 }

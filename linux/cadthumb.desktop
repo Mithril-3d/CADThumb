@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CADThumb
+Comment=Configure 3D & CAD thumbnail generation for File Manager
+Exec=cadthumb-setup
+Icon=cadthumb
+Terminal=false
+Categories=Graphics;Utility;Settings;

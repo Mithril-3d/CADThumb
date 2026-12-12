@@ -70,12 +70,12 @@
   cd CADThumb-Linux-x64
   ./install.sh
   ```
-  アンインストールは `./uninstall.sh`。色・背景の任意設定は `~/.config/cadthumb/config.ini` に記載できます。
+  インストール後はアプリメニューの **CADThumb**（または `cadthumb-setup`）から、Windows 版と同じモダン設定 GUI で拡張子・モデル色・背景をカスタマイズできます。アンインストールは `./uninstall.sh`。
 
 ### macOS（Finder Quick Look、macOS 12+ Universal arm64 / x86_64）
-1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-macOS-universal.zip`** をダウンロードして展開し、**`CADThumb.app`** を `/Applications` に入れます。
-2. アドホック署名ビルドのため、初回のみ右クリック →「開く」（または `xattr -dr com.apple.quarantine /Applications/CADThumb.app`）で起動してください。
-3. 1 回起動すると Quick Look 拡張が登録されます。表示されない場合は **システム設定 → 一般 → ログイン項目と機能拡張 → クイックルック** で **CADThumb Quick Look** を ON にしてください。
+1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-macOS-universal.zip`** をダウンロードして展開し、**`CADThumb.app`** を「アプリケーション」フォルダへ入れます（展開フォルダ内に `README_macOS.txt` も同梱しています）。
+2. `CADThumb.app` をダブルクリックします。初回のみ未公証の警告が出た場合も**ターミナル不要**で開けます：警告を閉じる → **システム設定 → プライバシーとセキュリティ** を下にスクロール → **「このまま開く」** をクリック。
+3. 設定画面が開いたら拡張子・色・背景を選んで **「適用」** をクリックします。Finder に表示されない場合は **システム設定 → 一般 → ログイン項目と機能拡張 → クイックルック** で **CADThumb Quick Look** を ON にしてください。
 
 ### 内部で何をしている？ダウンロードした EXE は消していい？（Windows）
 - 「適用 (インストール)」を押すと、EXE 内部に組み込まれている `CADThumb.dll` と設定ツール自身のコピーを **`%LOCALAPPDATA%\CADThumb\`** に配置し、Windows レジストリ（`HKCU\Software\Classes`）へ「選択した拡張子のサムネイルはこの DLL を使う」と登録します。

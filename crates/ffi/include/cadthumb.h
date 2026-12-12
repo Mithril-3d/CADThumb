@@ -27,6 +27,28 @@ int32_t cadthumb_render_file(const char *path, uint32_t size, CadThumbImage *out
  */
 void cadthumb_free_image(CadThumbImage image);
 
+/**
+ * Renders the built-in sample CAD bracket mesh to PNG bytes for live UI preview.
+ * Returns 0 on success. Caller must free `*out_png` with `cadthumb_free_bytes`.
+ */
+int32_t cadthumb_render_preview_png(
+    uint32_t size,
+    uint8_t r,
+    uint8_t g,
+    uint8_t b,
+    uint32_t bg_style,
+    uint8_t bg_r,
+    uint8_t bg_g,
+    uint8_t bg_b,
+    uint8_t **out_png,
+    size_t *out_len
+);
+
+/**
+ * Frees a byte buffer allocated by `cadthumb_render_preview_png`.
+ */
+void cadthumb_free_bytes(uint8_t *ptr, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

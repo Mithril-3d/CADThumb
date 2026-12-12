@@ -5,17 +5,28 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [[ "${1:-}" == "--system" ]]; then
   BIN_DIR="/usr/local/bin"
-  THUMB_DIR="/usr/share/thumbnailers"
-  MIME_DIR="/usr/share/mime"
+  DATA_DIR="/usr/share"
 else
   BIN_DIR="${HOME}/.local/bin"
-  THUMB_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/thumbnailers"
-  MIME_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/mime"
+  DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}"
 fi
 
-mkdir -p "$BIN_DIR" "$THUMB_DIR" "$MIME_DIR/packages"
+THUMB_DIR="$DATA_DIR/thumbnailers"
+MIME_DIR="$DATA_DIR/mime"
+APP_DIR="$DATA_DIR/applications"
+ICON_DIR="$DATA_DIR/icons/hicolor/256x256/apps"
+
+mkdir -p "$BIN_DIR" "$THUMB_DIR" "$MIME_DIR/packages" "$APP_DIR" "$ICON_DIR"
 
 install -m 755 "$SCRIPT_DIR/cadthumb-thumbnailer" "$BIN_DIR/cadthumb-thumbnailer"
+if [[ -f "$SCRIPT_DIR/cadthumb-setup" ]]; then
+  install -m 755 "$SCRIPT_DIR/cadthumb-setup" "$BIN_DIR/cadthumb-setup"
+  sed "s|^Exec=.*|Exec=$BIN_DIR/cadthumb-setup|" "$SCRIPT_DIR/cadthumb.desktop" > "$APP_DIR/cadthumb.desktop"
+fi
+if [[ -f "$SCRIPT_DIR/cadthumb.png" ]]; then
+  install -m 644 "$SCRIPT_DIR/cadthumb.png" "$ICON_DIR/cadthumb.png"
+fi
+
 sed "s|^TryExec=.*|TryExec=$BIN_DIR/cadthumb-thumbnailer|; s|^Exec=.*|Exec=$BIN_DIR/cadthumb-thumbnailer -s %s %i %o|" \
   "$SCRIPT_DIR/cadthumb.thumbnailer" > "$THUMB_DIR/cadthumb.thumbnailer"
 install -m 644 "$SCRIPT_DIR/cadthumb-mime.xml" "$MIME_DIR/packages/cadthumb-mime.xml"
@@ -28,6 +39,4 @@ fi
 rm -rf "${XDG_CACHE_HOME:-${HOME}/.cache}/thumbnails/fail" 2>/dev/null || true
 
 echo "CADThumb installed to $BIN_DIR"
-echo "Thumbnailer: $THUMB_DIR/cadthumb.thumbnailer"
-echo "MIME types:  $MIME_DIR/packages/cadthumb-mime.xml"
-echo "Optional config: ${XDG_CONFIG_HOME:-${HOME}/.config}/cadthumb/config.ini"
+echo "Run '$BIN_DIR/cadthumb-setup' (or launch CADThumb from your app menu) to configure extensions & colors."

@@ -135,6 +135,82 @@ where
     render_thumbnail_from_bytes_with_resolver(&data, ext, size, resolve_opts)
 }
 
+/// Builds a lightweight sample CAD bracket mesh (with cylindrical boss) for live 3D UI preview.
+pub fn build_preview_sample_mesh() -> mesh::MeshData {
+    use crate::mesh::{MeshData, Triangle, UpAxis, Vec3};
+    let mut tris = Vec::new();
+    let mut add_box = |x0: f32, x1: f32, y0: f32, y1: f32, z0: f32, z1: f32| {
+        let p = [
+            Vec3::new(x0, y0, z0), Vec3::new(x1, y0, z0), Vec3::new(x1, y1, z0), Vec3::new(x0, y1, z0),
+            Vec3::new(x0, y0, z1), Vec3::new(x1, y0, z1), Vec3::new(x1, y1, z1), Vec3::new(x0, y1, z1),
+        ];
+        let faces = [
+            (4, 5, 6, 7), (0, 3, 2, 1), (1, 2, 6, 5), (0, 4, 7, 3), (0, 1, 5, 4), (3, 7, 6, 2),
+        ];
+        for (a, b, c, d) in faces {
+            if let Some(t) = Triangle::new(p[a], p[b], p[c]) { tris.push(t); }
+            if let Some(t) = Triangle::new(p[a], p[c], p[d]) { tris.push(t); }
+        }
+    };
+    add_box(0.0, 40.0, 0.0, 30.0, 0.0, 12.0);
+    add_box(0.0, 12.0, 0.0, 30.0, 12.0, 34.0);
+
+    let segs = 28usize;
+    let cx = 26.0f32;
+    let cy = 15.0f32;
+    let r = 8.5f32;
+    let z0 = 12.0f32;
+    let z1 = 23.0f32;
+    let top_c = Vec3::new(cx, cy, z1);
+    for i in 0..segs {
+        let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
+        let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
+        let p00 = Vec3::new(cx + r * a0.cos(), cy + r * a0.sin(), z0);
+        let p10 = Vec3::new(cx + r * a1.cos(), cy + r * a1.sin(), z0);
+        let p11 = Vec3::new(cx + r * a1.cos(), cy + r * a1.sin(), z1);
+        let p01 = Vec3::new(cx + r * a0.cos(), cy + r * a0.sin(), z1);
+        if let Some(t) = Triangle::new(p00, p10, p11) { tris.push(t); }
+        if let Some(t) = Triangle::new(p00, p11, p01) { tris.push(t); }
+        if let Some(t) = Triangle::new(top_c, p01, p11) { tris.push(t); }
+    }
+    MeshData::new(tris, Vec::new(), UpAxis::ZUp).unwrap()
+}
+
+/// Renders the built-in sample CAD bracket mesh to PNG bytes for live settings UI preview.
+pub fn render_preview_png(
+    size: u32,
+    color: [u8; 3],
+    bg_style: u32,
+    bg_color: [u8; 3],
+) -> Vec<u8> {
+    let mesh = build_preview_sample_mesh();
+    let background = match bg_style {
+        1 => BackgroundStyle::White,
+        2 => BackgroundStyle::Dark,
+        3 => BackgroundStyle::Transparent,
+        4 => BackgroundStyle::Custom(bg_color),
+        _ => BackgroundStyle::LightGradient,
+    };
+    let img = renderer::render_mesh_with_options(
+        &mesh,
+        size.clamp(32, 512),
+        &RenderOptions {
+            model_color: color,
+            background,
+        },
+    );
+    let mut png_bytes = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut png_bytes, img.width, img.height);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        if let Ok(mut w) = enc.write_header() {
+            let _ = w.write_image_data(&img.pixels);
+        }
+    }
+    png_bytes
+}
+
 fn load_content(data: &[u8], format: FileFormat) -> Result<ThumbnailContent, String> {
     match format {
         FileFormat::Stl => Ok(ThumbnailContent::Mesh(stl::parse_stl(data)?)),

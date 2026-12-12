@@ -1,7 +1,25 @@
 use std::ffi::CString;
 use std::fs;
 
-use cadthumb_ffi::{cadthumb_free_image, cadthumb_render_file, CadThumbImage};
+use cadthumb_ffi::{
+    cadthumb_free_bytes, cadthumb_free_image, cadthumb_render_file, cadthumb_render_preview_png,
+    CadThumbImage,
+};
+
+#[test]
+fn ffi_renders_preview_png_cleanly() {
+    let mut ptr: *mut u8 = std::ptr::null_mut();
+    let mut len: usize = 0;
+    let rc = unsafe {
+        cadthumb_render_preview_png(128, 46, 168, 128, 0, 240, 244, 248, &mut ptr, &mut len)
+    };
+    assert_eq!(rc, 0);
+    assert!(!ptr.is_null());
+    assert!(len > 64);
+    let sig = unsafe { std::slice::from_raw_parts(ptr, 8) };
+    assert_eq!(sig, b"\x89PNG\r\n\x1a\n");
+    unsafe { cadthumb_free_bytes(ptr, len) };
+}
 
 #[test]
 fn ffi_renders_stl_and_frees_cleanly() {
