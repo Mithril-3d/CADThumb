@@ -116,12 +116,13 @@ fn build_init_json() -> String {
             let key = f.ext.trim_start_matches('.');
             let col = saved.colors.get(key).copied().unwrap_or(f.default_color);
             format!(
-                "{{\"ext\":{},\"cat\":{},\"handler\":{},\"checked\":{},\"embedded\":{},\"recommended\":{},\"color\":{}}}",
+                "{{\"ext\":{},\"cat\":{},\"handler\":{},\"checked\":{},\"embedded\":{},\"hybrid\":{},\"recommended\":{},\"color\":{}}}",
                 json_escape(f.ext),
                 json_escape(format_category(f.ext)),
                 handler_json(&det),
                 checked,
                 f.color_mode == ColorMode::EmbeddedOnly,
+                f.color_mode == ColorMode::EmbeddedOrRender,
                 f.recommended,
                 json_escape(&hex_of(col)),
             )

@@ -36,7 +36,7 @@ fn main() {
                     .collect();
                 let mut colors = HashMap::new();
                 for f in FORMATS {
-                    if f.color_mode == ColorMode::RenderColor {
+                    if f.color_mode != ColorMode::EmbeddedOnly {
                         colors.insert(f.ext.trim_start_matches('.').to_string(), f.default_color);
                     }
                 }

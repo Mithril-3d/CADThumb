@@ -25,6 +25,7 @@ pub fn detect_lang() -> Lang {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ColorMode {
     RenderColor,
+    EmbeddedOrRender,
     EmbeddedOnly,
 }
 
@@ -38,12 +39,12 @@ pub struct FormatItem {
 
 pub const FORMATS: &[FormatItem] = &[
     FormatItem { ext: ".stl",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [58, 148, 204],  recommended: true  },
-    FormatItem { ext: ".3mf",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [74, 134, 232],  recommended: true  },
-    FormatItem { ext: ".step",   aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [46, 168, 128],  recommended: true  },
-    FormatItem { ext: ".stp",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [46, 168, 128],  recommended: true  },
-    FormatItem { ext: ".sc",     aliases: &[],        color_mode: ColorMode::EmbeddedOnly, default_color: [58, 148, 204],  recommended: true  },
-    FormatItem { ext: ".gcode",  aliases: &[".gco"],  color_mode: ColorMode::RenderColor,  default_color: [217, 110, 62],  recommended: true  },
-    FormatItem { ext: ".bgcode", aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [217, 110, 62],  recommended: true  },
+    FormatItem { ext: ".3mf",    aliases: &[],        color_mode: ColorMode::EmbeddedOrRender, default_color: [74, 134, 232],  recommended: true  },
+    FormatItem { ext: ".step",   aliases: &[],        color_mode: ColorMode::RenderColor,      default_color: [46, 168, 128],  recommended: true  },
+    FormatItem { ext: ".stp",    aliases: &[],        color_mode: ColorMode::RenderColor,      default_color: [46, 168, 128],  recommended: true  },
+    FormatItem { ext: ".sc",     aliases: &[],        color_mode: ColorMode::EmbeddedOnly,     default_color: [58, 148, 204],  recommended: true  },
+    FormatItem { ext: ".gcode",  aliases: &[".gco"],  color_mode: ColorMode::EmbeddedOrRender, default_color: [217, 110, 62],  recommended: true  },
+    FormatItem { ext: ".bgcode", aliases: &[],        color_mode: ColorMode::EmbeddedOrRender, default_color: [217, 110, 62],  recommended: true  },
     FormatItem { ext: ".obj",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [224, 122, 56],  recommended: true  },
     FormatItem { ext: ".ply",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [156, 102, 204], recommended: true  },
     FormatItem { ext: ".amf",    aliases: &[],        color_mode: ColorMode::RenderColor,  default_color: [62, 166, 184],  recommended: true  },
