@@ -2,89 +2,85 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="model/stl">
     <comment>STL 3D Model</comment>
-    <glob pattern="*.stl"/>
+    <glob weight="80" pattern="*.stl"/>
   </mime-type>
   <mime-type type="model/3mf">
     <comment>3MF 3D Manufacturing Format</comment>
-    <sub-class-of type="application/zip"/>
-    <glob pattern="*.3mf"/>
+    <glob weight="80" pattern="*.3mf"/>
   </mime-type>
   <mime-type type="model/step">
     <comment>STEP 3D CAD Model</comment>
-    <glob pattern="*.step"/>
-    <glob pattern="*.stp"/>
+    <glob weight="80" pattern="*.step"/>
+    <glob weight="80" pattern="*.stp"/>
   </mime-type>
   <mime-type type="model/obj">
     <comment>Wavefront OBJ 3D Model</comment>
-    <glob pattern="*.obj"/>
+    <glob weight="80" pattern="*.obj"/>
   </mime-type>
   <mime-type type="model/ply">
     <comment>PLY 3D Polygon Model</comment>
-    <glob pattern="*.ply"/>
+    <glob weight="80" pattern="*.ply"/>
   </mime-type>
   <mime-type type="model/amf">
     <comment>Additive Manufacturing File</comment>
-    <glob pattern="*.amf"/>
+    <glob weight="80" pattern="*.amf"/>
   </mime-type>
   <mime-type type="model/off">
     <comment>Object File Format (OFF)</comment>
-    <glob pattern="*.off"/>
+    <glob weight="80" pattern="*.off"/>
   </mime-type>
   <mime-type type="text/x-gcode">
     <comment>3D Printer G-code</comment>
-    <glob pattern="*.gcode"/>
-    <glob pattern="*.gco"/>
+    <glob weight="80" pattern="*.gcode"/>
+    <glob weight="80" pattern="*.gco"/>
   </mime-type>
   <mime-type type="application/x-bgcode">
     <comment>Binary G-code</comment>
-    <glob pattern="*.bgcode"/>
+    <glob weight="80" pattern="*.bgcode"/>
   </mime-type>
   <mime-type type="model/gltf-binary">
     <comment>glTF Binary 3D Model</comment>
-    <glob pattern="*.glb"/>
+    <glob weight="80" pattern="*.glb"/>
   </mime-type>
   <mime-type type="model/gltf+json">
     <comment>glTF 3D Model</comment>
-    <glob pattern="*.gltf"/>
+    <glob weight="80" pattern="*.gltf"/>
   </mime-type>
   <mime-type type="model/vrm">
     <comment>VRM 3D Avatar Model</comment>
-    <glob pattern="*.vrm"/>
+    <glob weight="80" pattern="*.vrm"/>
   </mime-type>
   <mime-type type="application/x-solidcraft">
     <comment>SolidCraft Project</comment>
-    <sub-class-of type="application/zip"/>
-    <glob pattern="*.sc"/>
+    <glob weight="80" pattern="*.sc"/>
   </mime-type>
   <mime-type type="application/x-freecad">
     <comment>FreeCAD Document</comment>
-    <sub-class-of type="application/zip"/>
-    <glob pattern="*.fcstd"/>
-    <glob pattern="*.FCStd"/>
+    <glob weight="80" pattern="*.fcstd"/>
+    <glob weight="80" pattern="*.FCStd"/>
   </mime-type>
   <mime-type type="application/x-fusion360">
     <comment>Autodesk Fusion 360 Archive</comment>
-    <sub-class-of type="application/zip"/>
-    <glob pattern="*.f3d"/>
+    <glob weight="80" pattern="*.f3d"/>
   </mime-type>
   <mime-type type="application/x-blender">
     <comment>Blender Project</comment>
-    <glob pattern="*.blend"/>
+    <glob weight="80" pattern="*.blend"/>
   </mime-type>
   <mime-type type="image/vnd.dxf">
     <comment>AutoCAD DXF Drawing</comment>
-    <glob pattern="*.dxf"/>
+    <glob weight="80" pattern="*.dxf"/>
   </mime-type>
   <mime-type type="application/x-solidworks-part">
     <comment>SOLIDWORKS Part</comment>
-    <glob pattern="*.sldprt"/>
+    <glob weight="80" pattern="*.sldprt"/>
   </mime-type>
   <mime-type type="application/x-solidworks-assembly">
     <comment>SOLIDWORKS Assembly</comment>
-    <glob pattern="*.sldasm"/>
+    <glob weight="80" pattern="*.sldasm"/>
   </mime-type>
   <mime-type type="application/x-solidworks-drawing">
     <comment>SOLIDWORKS Drawing</comment>
-    <glob pattern="*.slddrw"/>
+    <glob weight="80" pattern="*.slddrw"/>
   </mime-type>
 </mime-info>

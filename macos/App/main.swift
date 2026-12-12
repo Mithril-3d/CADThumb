@@ -71,6 +71,11 @@ private func configFileURL() -> URL {
         .appendingPathComponent("Library/Application Support/CADThumb/config.ini")
 }
 
+private func sandboxedExtensionConfigURL() -> URL {
+    FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Containers/io.github.mithril3d.CADThumb.QuickLookExtension/Data/Library/Application Support/CADThumb/config.ini")
+}
+
 private struct SavedConfig {
     var bgStyle: UInt32 = 0
     var bgColor: String = "#F0F4F8"
@@ -295,6 +300,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                     withIntermediateDirectories: true
                 )
                 try ini.write(to: url, atomically: true, encoding: .utf8)
+                // Also mirror into the sandboxed Quick Look extension container so it reads custom colors/background
+                let extUrl = sandboxedExtensionConfigURL()
+                try? FileManager.default.createDirectory(
+                    at: extUrl.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try? ini.write(to: extUrl, atomically: true, encoding: .utf8)
                 refreshQuickLookCache()
                 evalJS("window.__onApplied({\"ok\":true,\"handlers\":\(buildHandlersJSON(disabled: disabled))});")
             } catch {
@@ -305,6 +317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         if msg == "uninstall" {
             try? FileManager.default.removeItem(at: configFileURL())
+            try? FileManager.default.removeItem(at: sandboxedExtensionConfigURL())
             let allDisabled = Set(FORMATS.map { String($0.ext.dropFirst()) })
             if let url = URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences") {
                 NSWorkspace.shared.open(url)

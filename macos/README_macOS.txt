@@ -15,6 +15,9 @@ CADThumb for macOS - はじめにお読みください / Getting Started
    Finder でサムネイルが出ない場合は、
    「システム設定」→「一般」→「ログイン項目と機能拡張」→「クイックルック」で
    「CADThumb Quick Look」を ON にしてください。
+   ※ macOS の仕様上、.stl など Apple 標準の Quick Look が対応している一部形式は
+     OS 標準プレビュー（白モデル）が優先されます。.step / .3mf / .gcode / .sc などは
+     CADThumb で表示されます。
 
 ------------------------------------------------------------
 
@@ -29,3 +32,6 @@ CADThumb for macOS - はじめにお読みください / Getting Started
 4. Choose your extensions, model colors, and background style, then click Apply.
    If thumbnails do not appear in Finder, enable "CADThumb Quick Look" under
    System Settings -> General -> Login Items & Extensions -> Quick Look.
+   Note: Due to macOS Quick Look priority rules, built-in Apple previews (such as
+   .stl) take precedence over third-party extensions; formats like .step, .3mf,
+   .gcode, and .sc are rendered by CADThumb.

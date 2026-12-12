@@ -37,7 +37,7 @@
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.3mf</string>
             <key>UTTypeDescription</key><string>3MF 3D Model</string>
-            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string><string>public.3d-content</string></array>
+            <key>UTTypeConformsTo</key><array><string>public.data</string><string>public.3d-content</string></array>
             <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>3mf</string></array></dict>
         </dict>
         <dict>
@@ -103,19 +103,19 @@
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.sc</string>
             <key>UTTypeDescription</key><string>SolidCraft Project</string>
-            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
             <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sc</string></array></dict>
         </dict>
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.fcstd</string>
             <key>UTTypeDescription</key><string>FreeCAD Document</string>
-            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
             <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>fcstd</string></array></dict>
         </dict>
         <dict>
             <key>UTTypeIdentifier</key><string>io.github.mithril3d.cadthumb.f3d</string>
             <key>UTTypeDescription</key><string>Fusion 360 Archive</string>
-            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
             <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>f3d</string></array></dict>
         </dict>
         <dict>

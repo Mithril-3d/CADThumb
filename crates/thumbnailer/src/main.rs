@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
@@ -9,6 +9,7 @@ use cadthumb_core::{color_key_for_format, default_color_for_format};
 struct UserConfig {
     background: BackgroundStyle,
     colors: HashMap<String, [u8; 3]>,
+    disabled: HashSet<String>,
 }
 
 impl Default for UserConfig {
@@ -16,6 +17,7 @@ impl Default for UserConfig {
         Self {
             background: BackgroundStyle::LightGradient,
             colors: HashMap::new(),
+            disabled: HashSet::new(),
         }
     }
 }
@@ -75,6 +77,13 @@ fn load_user_config() -> UserConfig {
         let val = v.trim();
         if key == "background" {
             cfg.background = parse_bg(val);
+        } else if key == "disabled" {
+            for item in val.split(',') {
+                let ext = item.trim().trim_start_matches('.').to_ascii_lowercase();
+                if !ext.is_empty() {
+                    cfg.disabled.insert(ext);
+                }
+            }
         } else if let Some(ext) = key.strip_prefix("color.") {
             if let Some(rgb) = parse_hex_rgb(val) {
                 cfg.colors.insert(ext.trim_start_matches('.').to_string(), rgb);
@@ -181,6 +190,13 @@ fn main() {
         .extension()
         .and_then(|s| s.to_str())
         .map(|s| s.to_ascii_lowercase());
+
+    if let Some(ref k) = ext_key {
+        let linked = if k == "gco" { "gcode" } else { k.as_str() };
+        if cfg.disabled.contains(k) || cfg.disabled.contains(linked) {
+            std::process::exit(1);
+        }
+    }
 
     let res = cadthumb_core::render_thumbnail_from_path_with_resolver(&input, size, |fmt| {
         let model_color = color_override

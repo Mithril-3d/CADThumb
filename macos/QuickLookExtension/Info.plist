@@ -36,6 +36,21 @@
                 <string>org.khronos.gltf-binary</string>
                 <string>org.khronos.gltf</string>
                 <string>com.autodesk.dxf</string>
+                <string>org.3mfconsortium.3mf</string>
+                <string>com.3mfconsortium.3mf</string>
+                <string>com.microsoft.3mf</string>
+                <string>public.3mf</string>
+                <string>com.bambulab.bambu-studio.3mf</string>
+                <string>com.bambulab.3mf</string>
+                <string>com.prusa3d.prusa-slicer.3mf</string>
+                <string>com.prusa3d.3mf</string>
+                <string>com.softfever3d.orca-slicer.3mf</string>
+                <string>com.ultimaker.cura.3mf</string>
+                <string>com.prusa3d.gcode</string>
+                <string>com.bambulab.gcode</string>
+                <string>org.blenderfoundation.blender</string>
+                <string>org.freecad.fcstd</string>
+                <string>com.autodesk.fusion360.f3d</string>
                 <string>io.github.mithril3d.cadthumb.stl</string>
                 <string>io.github.mithril3d.cadthumb.3mf</string>
                 <string>io.github.mithril3d.cadthumb.step</string>

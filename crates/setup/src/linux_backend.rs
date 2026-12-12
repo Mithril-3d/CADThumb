@@ -150,12 +150,16 @@ pub fn detect_current_handler(ext: &str) -> DetectedHandler {
     }
 
     let user_thumb = user_thumbnailer_path();
-    if user_thumb.is_file() && thumbnailer_has_any_mime(&user_thumb, mimes) {
+    let cfg_disabled = load_disabled_exts();
+    let ext_key = ext.trim_start_matches('.').to_ascii_lowercase();
+    let is_disabled = cfg_disabled.iter().any(|d| d == &ext_key);
+
+    if !is_disabled && user_thumb.is_file() && thumbnailer_has_any_mime(&user_thumb, mimes) {
         return DetectedHandler::CadThumb;
     }
 
     let sys_thumb = Path::new("/usr/share/thumbnailers/cadthumb.thumbnailer");
-    if sys_thumb.is_file() && thumbnailer_has_any_mime(sys_thumb, mimes) {
+    if !is_disabled && sys_thumb.is_file() && thumbnailer_has_any_mime(sys_thumb, mimes) {
         return DetectedHandler::CadThumb;
     }
 
@@ -186,6 +190,26 @@ pub fn detect_current_handler(ext: &str) -> DetectedHandler {
     }
 
     DetectedHandler::None
+}
+
+fn load_disabled_exts() -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(text) = fs::read_to_string(config_ini_path()) {
+        for raw in text.lines() {
+            let line = raw.trim();
+            if let Some((k, v)) = line.split_once('=') {
+                if k.trim().eq_ignore_ascii_case("disabled") {
+                    for item in v.split(',') {
+                        let e = item.trim().trim_start_matches('.').to_ascii_lowercase();
+                        if !e.is_empty() {
+                            out.push(e);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 pub fn load_config() -> SavedConfig {
@@ -254,7 +278,16 @@ pub fn apply_settings(
         ),
         _ => "light".to_string(),
     };
+    let mut disabled: Vec<&str> = Vec::new();
+    for fmt in FORMATS {
+        if !selected_exts.iter().any(|&s| s.eq_ignore_ascii_case(fmt.ext)) {
+            disabled.push(fmt.ext.trim_start_matches('.'));
+        }
+    }
     let mut ini = format!("# CADThumb configuration\nbackground = {bg_str}\n");
+    if !disabled.is_empty() {
+        ini.push_str(&format!("disabled = {}\n", disabled.join(",")));
+    }
     for fmt in FORMATS {
         let key = fmt.ext.trim_start_matches('.');
         if let Some(&rgb) = colors.get(key) {

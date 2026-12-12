@@ -76,6 +76,7 @@
 1. Download and unzip **`CADThumb-macOS-universal.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases), then drag **`CADThumb.app`** to `/Applications` (a bilingual `README_macOS.txt` is included inside the ZIP).
 2. Double-click `CADThumb.app`. Because this open-source build is ad-hoc signed, if macOS blocks it on first launch (**no terminal required**): close the dialog, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Choose extensions, model colors, and background style in the CADThumb settings window, then click **Apply**. If thumbnails do not appear in Finder, enable **CADThumb Quick Look** in **System Settings → General → Login Items & Extensions → Quick Look**.
+   *(Note: On macOS, built-in Apple Quick Look previews such as `.stl` take precedence over third-party extensions; formats like `.step`, `.3mf`, `.gcode`, and `.sc` are rendered by CADThumb.)*
 
 ### What happens behind the scenes (Windows)?
 - `CADThumb-Setup.exe` extracts `CADThumb.dll` and copies itself into `%LOCALAPPDATA%\CADThumb\`.
