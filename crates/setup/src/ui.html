@@ -208,6 +208,7 @@
     padding: 0;
   }
   .switch.on { background: var(--accent); }
+  .switch.locked { opacity: 0.4; cursor: not-allowed; }
   .switch::after {
     content: "";
     position: absolute;
@@ -477,7 +478,7 @@
     <div class="brand">
       <img id="appIcon" alt="CADThumb">
       <span class="brand-title">CADThumb</span>
-      <span class="ver-badge">v2.3</span>
+      <span class="ver-badge" id="verBadge"></span>
     </div>
     <select id="langSelect" class="select-ctrl" aria-label="Language">
       <option value="ja">日本語</option>
@@ -566,6 +567,9 @@ const I18N = {
     embeddedNote: "この形式はファイル内の内蔵サムネイル画像をそのまま表示します。",
     hybridLabel: "※ハイブリッドタイプ",
     hybridNote: "内蔵サムネイルがある場合はそちらを優先し、未埋込時のみこの色で 3D 生成します。",
+    readyLite: "管理者権限不要 · 常駐なし",
+    osPriority: "OS標準が優先",
+    osNativeNote: "macOS の仕様により、この形式は OS 標準の Quick Look プレビューが優先されます。CADThumb の色・背景設定は反映されません。",
     offNote: "トグルを ON にすると CADThumb でサムネイルを生成します。",
     apply: "適用 (インストール)", uninstall: "アンインストール",
     ready: "管理者権限不要 · 常駐なし · 元の担当アプリは自動バックアップ",
@@ -583,6 +587,9 @@ const I18N = {
     embeddedNote: "This format displays its embedded thumbnail image directly.",
     hybridLabel: "* Hybrid mode",
     hybridNote: "Uses embedded thumbnail when present; applies this color only for 3D fallback.",
+    readyLite: "No admin required · No background daemon",
+    osPriority: "OS default wins",
+    osNativeNote: "Due to macOS rules, the built-in Quick Look preview takes priority for this format. CADThumb colors and background are not applied.",
     offNote: "Turn the toggle ON to render thumbnails with CADThumb.",
     apply: "Apply (Install)", uninstall: "Uninstall",
     ready: "No admin required · No background daemon · Previous handlers backed up",
@@ -600,6 +607,9 @@ const I18N = {
     embeddedNote: "此格式直接显示文件内置缩略图。",
     hybridLabel: "※ 混合模式",
     hybridNote: "优先显示文件内置缩略图；无内置图时使用此颜色生成 3D 预览。",
+    readyLite: "无需管理员权限 · 无后台常驻",
+    osPriority: "系统优先",
+    osNativeNote: "受 macOS 规则限制，此格式优先使用系统自带的快速查看预览，CADThumb 的颜色和背景设置不会生效。",
     offNote: "开启开关即可由 CADThumb 生成缩略图。",
     apply: "应用 (安装)", uninstall: "卸载",
     ready: "无需管理员权限 · 无后台常驻 · 自动备份原有程序",
@@ -617,6 +627,9 @@ const I18N = {
     embeddedNote: "이 형식은 파일에 내장된 썸네일 이미지를 그대로 표시합니다.",
     hybridLabel: "※ 하이브리드 모드",
     hybridNote: "내장 썸네일이 있으면 우선 표시하고, 없을 때만 이 색상으로 3D 생성합니다.",
+    readyLite: "관리자 권한 불필요 · 상주 없음",
+    osPriority: "OS 기본 우선",
+    osNativeNote: "macOS 규칙에 따라 이 형식은 OS 기본 훑어보기 미리보기가 우선합니다. CADThumb의 색상과 배경 설정은 적용되지 않습니다.",
     offNote: "토글을 켜면 CADThumb에서 썸네일을 생성합니다.",
     apply: "적용 (설치)", uninstall: "제거",
     ready: "관리자 권한 불필요 · 상주 없음 · 기존 담당 앱 자동 백업",
@@ -634,6 +647,9 @@ const I18N = {
     embeddedNote: "Dieses Format zeigt das eingebettete Vorschaubild direkt an.",
     hybridLabel: "* Hybrid-Modus",
     hybridNote: "Nutzt eingebettete Vorschau zuerst; diese Farbe gilt nur für 3D-Fallback.",
+    readyLite: "Ohne Admin · Kein Hintergrunddienst",
+    osPriority: "System hat Vorrang",
+    osNativeNote: "Aufgrund von macOS-Regeln hat die integrierte Quick-Look-Vorschau für dieses Format Vorrang. CADThumb-Farben und -Hintergrund werden nicht angewendet.",
     offNote: "Schalten Sie den Regler ein, um CADThumb zu verwenden.",
     apply: "Anwenden (Installieren)", uninstall: "Deinstallieren",
     ready: "Ohne Admin · Kein Hintergrunddienst · Vorherige Handler gesichert",
@@ -651,6 +667,9 @@ const I18N = {
     embeddedNote: "Ce format affiche directement sa miniature intégrée.",
     hybridLabel: "* Mode hybride",
     hybridNote: "Utilise la miniature intégrée en priorité ; cette couleur sert au rendu 3D de secours.",
+    readyLite: "Sans admin · Sans service en arrière-plan",
+    osPriority: "Système prioritaire",
+    osNativeNote: "En raison des règles de macOS, l'aperçu Quick Look intégré est prioritaire pour ce format. Les couleurs et l'arrière-plan CADThumb ne sont pas appliqués.",
     offNote: "Activez l'interrupteur pour utiliser CADThumb.",
     apply: "Appliquer (Installer)", uninstall: "Désinstaller",
     ready: "Sans admin · Sans service en arrière-plan · Sauvegarde automatique",
@@ -672,6 +691,10 @@ let state = {
 
 function t() { return I18N[state.lang] || I18N.en; }
 
+function readyText() {
+  return state.platform === "windows" ? t().ready : t().readyLite;
+}
+
 function send(msg) {
   if (window.ipc) window.ipc.postMessage(msg);
 }
@@ -681,12 +704,14 @@ window.__onInit = function(data) {
   state.bgStyle = data.bgStyle || 0;
   state.bgColor = (data.bgColor || "#F0F4F8").toUpperCase();
   state.formats = data.formats || [];
+  state.platform = data.platform || "windows";
+  document.getElementById("verBadge").textContent = data.version ? "v" + data.version : "";
   const firstOn = state.formats.find(f => f.checked && !f.embedded) || state.formats[0];
   if (firstOn) state.selectedExt = firstOn.ext;
   if (data.iconDataUrl) document.getElementById("appIcon").src = data.iconDataUrl;
   document.getElementById("langSelect").value = state.lang;
   renderAll();
-  setStatus(t().ready, "");
+  setStatus(readyText(), "");
   requestPreview();
 };
 
@@ -805,9 +830,16 @@ function renderRows() {
     };
 
     const sw = document.createElement("button");
-    sw.className = "switch" + (f.checked ? " on" : "");
+    sw.className = "switch" + (f.checked ? " on" : "") + (f.osOverride ? " locked" : "");
     sw.onclick = (e) => {
       e.stopPropagation();
+      if (f.osOverride) {
+        state.selectedExt = f.ext;
+        renderRows();
+        renderInspector();
+        requestPreview();
+        return;
+      }
       f.checked = !f.checked;
       state.selectedExt = f.ext;
       renderRows();
@@ -829,7 +861,12 @@ function renderRows() {
 
     const colorCell = document.createElement("span");
     colorCell.className = "color-cell";
-    if (!f.checked) {
+    if (f.osOverride) {
+      const span = document.createElement("span");
+      span.className = "color-text";
+      span.textContent = tr.osPriority;
+      colorCell.appendChild(span);
+    } else if (!f.checked) {
       const span = document.createElement("span");
       span.className = "color-text";
       span.textContent = "---";
@@ -883,7 +920,12 @@ function renderInspector() {
 
   const colorCtrl = document.getElementById("colorControls");
   const embInfo = document.getElementById("embeddedInfo");
-  if (!cur.checked) {
+  if (cur.osOverride) {
+    colorCtrl.style.display = "none";
+    embInfo.style.display = "block";
+    embInfo.style.marginTop = "0";
+    embInfo.textContent = tr.osNativeNote;
+  } else if (!cur.checked) {
     colorCtrl.style.display = "none";
     embInfo.style.display = "block";
     embInfo.style.marginTop = "0";
@@ -945,7 +987,7 @@ function renderInspector() {
 document.getElementById("langSelect").onchange = (e) => {
   state.lang = e.target.value;
   renderAll();
-  setStatus(t().ready, "");
+  setStatus(readyText(), "");
 };
 document.getElementById("bgColorPicker").oninput = (e) => {
   state.bgColor = e.target.value.toUpperCase();
@@ -954,7 +996,7 @@ document.getElementById("bgColorPicker").oninput = (e) => {
   requestPreview();
 };
 document.getElementById("btnAll").onclick = () => {
-  for (const f of state.formats) f.checked = true;
+  for (const f of state.formats) { if (!f.osOverride) f.checked = true; }
   renderAll();
   requestPreview();
 };

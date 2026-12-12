@@ -137,11 +137,13 @@ fn build_init_json() -> String {
         .collect();
 
     format!(
-        "{{\"lang\":{},\"bgStyle\":{},\"bgColor\":{},\"iconDataUrl\":{},\"formats\":[{}]}}",
+        "{{\"lang\":{},\"bgStyle\":{},\"bgColor\":{},\"iconDataUrl\":{},\"platform\":{},\"version\":{},\"formats\":[{}]}}",
         json_escape(lang),
         saved.background_style,
         json_escape(&hex_of(saved.background_color)),
         json_escape(&icon_url),
+        json_escape(if cfg!(windows) { "windows" } else { "linux" }),
+        json_escape(env!("CARGO_PKG_VERSION")),
         formats.join(","),
     )
 }

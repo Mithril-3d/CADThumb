@@ -35,6 +35,10 @@ private let FORMATS: [FormatSpec] = [
     FormatSpec(ext: ".slddrw", cat: "cad",    embedded: true,  hybrid: false, recommended: false, defaultColor: "#3A94CC"),
 ]
 
+// Formats whose Finder thumbnails are always produced by Apple's built-in Quick Look
+// (system previews take priority over third-party extensions on macOS).
+private let MACOS_NATIVE_EXTS: Set<String> = [".stl"]
+
 private func detectLangCode() -> String {
     let raw = (Locale.preferredLanguages.first ?? "en").lowercased()
     if raw.hasPrefix("ja") { return "ja" }
@@ -192,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     private func buildHandlersJSON(disabled: Set<String>) -> String {
         let items = FORMATS.map { f -> String in
             let key = String(f.ext.dropFirst())
-            let handler = disabled.contains(key) ? "" : "CADThumb"
+            let handler = MACOS_NATIVE_EXTS.contains(f.ext) ? "macOS" : (disabled.contains(key) ? "" : "CADThumb")
             return "{\"ext\":\(jsonEscape(f.ext)),\"handler\":\(jsonEscape(handler))}"
         }
         return "[\(items.joined(separator: ","))]"
@@ -201,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     private func buildInitJSON() -> String {
         let lang = detectLangCode()
         let cfg = loadConfig()
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
         var iconUrl = ""
         if let iconPath = Bundle.main.url(forResource: "CADThumb", withExtension: "png"),
@@ -210,13 +215,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         let items = FORMATS.map { f -> String in
             let key = String(f.ext.dropFirst())
-            let checked = cfg.hasConfig ? !cfg.disabled.contains(key) : f.recommended
-            let handler = checked ? "CADThumb" : ""
+            let osNative = MACOS_NATIVE_EXTS.contains(f.ext)
+            let checked = osNative ? false : (cfg.hasConfig ? !cfg.disabled.contains(key) : f.recommended)
+            let handler = osNative ? "macOS" : (checked ? "CADThumb" : "")
             let color = cfg.colors[key] ?? f.defaultColor
-            return "{\"ext\":\(jsonEscape(f.ext)),\"cat\":\(jsonEscape(f.cat)),\"handler\":\(jsonEscape(handler)),\"checked\":\(checked ? "true" : "false"),\"embedded\":\(f.embedded ? "true" : "false"),\"hybrid\":\(f.hybrid ? "true" : "false"),\"recommended\":\(f.recommended ? "true" : "false"),\"color\":\(jsonEscape(color))}"
+            return "{\"ext\":\(jsonEscape(f.ext)),\"cat\":\(jsonEscape(f.cat)),\"handler\":\(jsonEscape(handler)),\"checked\":\(checked ? "true" : "false"),\"embedded\":\(f.embedded ? "true" : "false"),\"hybrid\":\(f.hybrid ? "true" : "false"),\"recommended\":\(f.recommended ? "true" : "false"),\"color\":\(jsonEscape(color)),\"osOverride\":\(osNative ? "true" : "false")}"
         }
 
-        return "{\"lang\":\(jsonEscape(lang)),\"bgStyle\":\(cfg.bgStyle),\"bgColor\":\(jsonEscape(cfg.bgColor)),\"iconDataUrl\":\(jsonEscape(iconUrl)),\"formats\":[\(items.joined(separator: ","))]}"
+        return "{\"lang\":\(jsonEscape(lang)),\"bgStyle\":\(cfg.bgStyle),\"bgColor\":\(jsonEscape(cfg.bgColor)),\"iconDataUrl\":\(jsonEscape(iconUrl)),\"platform\":\"macos\",\"version\":\(jsonEscape(appVersion)),\"formats\":[\(items.joined(separator: ","))]}"
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
