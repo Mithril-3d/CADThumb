@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>.NET 不要・Rust 製の高速 3D / CAD サムネイル拡張（Windows / macOS / Linux 対応）</strong><br/>
-  常駐なし · 管理者権限不要 · 拡張子ごとの色設定・担当アプリ切替に対応
+  常駐なし · 拡張子ごとの色設定・担当アプリ切替に対応
 </p>
 
 <p align="center">
@@ -57,7 +57,10 @@
 
 ### Windows
 1. [Releases](https://github.com/Mithril-3d/CADThumb/releases) から **`CADThumb-Setup.exe`**（単体完結インストーラー・約 3.4 MB）または **`CADThumb-Windows-x64.zip`** をダウンロードします。
-2. `CADThumb-Setup.exe` を起動し、有効にしたい拡張子・モデル色・背景を選んで **「適用 (インストール)」** をクリックします（管理者権限は不要です）。
+2. `CADThumb-Setup.exe` を起動し、有効にしたい拡張子・モデル色・背景を選んで **「適用 (インストール)」** をクリックします。
+   - 初回インストールおよび DLL 更新時のみ、Windows 11 24H2 等でも確実に動作させるため UAC 昇格で `%ProgramFiles%\CADThumb` と `HKLM` に DLL を登録します。
+   - 管理者権限がない環境や UAC をキャンセルした場合は、`%LOCALAPPDATA%\CADThumb` と `HKCU` へのユーザー単位登録に自動フォールバックします。
+   - **2 回目以降の色・背景・拡張子設定の変更には管理者権限（UAC）は不要**です。
 
 ### Linux（GNOME Files / Thunar / Nemo / Caja）
 - **Debian / Ubuntu (`.deb`)**:
@@ -79,13 +82,15 @@
    ※ macOS の仕様上、`.stl` など Apple 純正の Quick Look が標準対応している一部形式は OS 標準プレビューが優先されます（`.step` / `.3mf` / `.gcode` / `.sc` 等は CADThumb で表示されます）。
 
 ### 内部で何をしている？ダウンロードした EXE は消していい？（Windows）
-- 「適用 (インストール)」を押すと、EXE 内部に組み込まれている `CADThumb.dll` と設定ツール自身のコピーを **`%LOCALAPPDATA%\CADThumb\`** に配置し、Windows レジストリ（`HKCU\Software\Classes`）へ「選択した拡張子のサムネイルはこの DLL を使う」と登録します。
+- 初回インストールまたは `CADThumb.dll` の更新時のみ UAC 昇格（`--register-machine`）を行い、DLL を **`%ProgramFiles%\CADThumb\`** に配置して `HKLM\SOFTWARE\Classes\CLSID` および `Shell Extensions\Approved` へ登録します（競合防止のため `HKCU` 側の CLSID キーは自動削除します）。
+- 管理者権限がない場合や UAC をキャンセルした場合は、自動的に `%LOCALAPPDATA%\CADThumb\`＋`HKCU` へのユーザー単位登録へフォールバックします。
+- すでに同一内容の DLL が配置済みであれば再書き込みをスキップするため、**2 回目以降の色変更・背景変更・拡張子トグルでは UAC は出ません**。
 - **適用後、デスクトップやダウンロードフォルダにあった元の `CADThumb-Setup.exe` は削除しても問題ありません。** サムネイル表示はそのまま動き続けます。
 - 後から色や拡張子を変更したい場合は、`%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe` を開いて再設定できます。
 
 ### アップデート・アンインストール方法
 - **アップデート**: Windows / macOS / Linux いずれも古い版を消さずにそのまま新しい版を上書き導入できます。色・背景設定や元の担当アプリのバックアップはそのまま引き継がれます。
-- **Windows アンインストール**: **Windows の「設定 → アプリ → インストールされているアプリ → CADThumb → アンインストール」**（または設定画面の「アンインストール」ボタン）を実行すると、`CADThumb.dll` とレジストリを削除し、**以前の担当アプリ（F3D や Bambu Studio 等）を自動復元**します。
+- **Windows アンインストール**: **Windows の「設定 → アプリ → インストールされているアプリ → CADThumb → アンインストール」**（または設定画面の「アンインストール」ボタン）を実行します。`HKLM` 登録がある場合は一度 UAC 昇格（`--unregister-machine`）で `HKLM` エントリと `%ProgramFiles%\CADThumb` を削除した上で、`HKCU` 側の設定を削除し**以前の担当アプリ（F3D や Bambu Studio 等）を自動復元**します。
 - **macOS アンインストール**: 設定画面で「アンインストール」を押して設定を削除し、`/Applications/CADThumb.app` をゴミ箱へ入れれば Quick Look 拡張ごと完全に削除されます。
 - **Linux アンインストール**: `.deb` は `sudo apt remove cadthumb`、`.tar.gz` は `./uninstall.sh` で配置ファイルをすべて削除します。
 

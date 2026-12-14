@@ -105,6 +105,14 @@ pub fn has_embedded_dll() -> bool {
     true
 }
 
+pub fn current_registration_scope() -> &'static str {
+    ""
+}
+
+pub fn upgrade_to_machine_registration(_source_dll: Option<&Path>) -> Result<bool, String> {
+    Ok(false)
+}
+
 pub fn find_source_dll() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {

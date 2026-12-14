@@ -2,6 +2,14 @@
 
 All notable changes to **CADThumb** are documented in this file.
 
+## [2.4.0] - 2026-12-14
+
+- **Windows 11 24H2 Fix**: Switched default COM server registration to `%ProgramFiles%\CADThumb\CADThumb.dll` + `HKLM\SOFTWARE\Classes\CLSID` + `Shell Extensions\Approved` via one-time UAC elevation (`--register-machine` / `--unregister-machine`), while keeping normal GUI startup non-elevated (`asInvoker`).
+- **Automatic Fallback & Conflict Prevention**: Automatically removes conflicting `HKCU` CLSID keys when `HKLM` registration succeeds, and falls back seamlessly to per-user (`HKCU` + `%LOCALAPPDATA%\CADThumb`) registration when UAC is cancelled or unavailable.
+- **No-Op DLL Skip & Cleanup**: Skips rewriting `CADThumb.dll` when the deployed file already matches byte-for-byte (avoiding UAC prompts on color/background/extension changes) and cleans up stale `CADThumb_*.dll` files on apply/uninstall.
+- **Shared ProgID Fix**: Prevented unselected extensions sharing a ProgID (e.g. `.stl` and `.3mf` sharing `Bambu.Studio.1` or `Prusa.Slicer.1`) from overwriting the ProgID handler updated by a selected extension.
+- **Setup GUI (6 Languages)**: Added a registration scope indicator (`System (Recommended)` / `User (Fallback)`) and a one-click **Switch to System** button on Windows.
+
 ## [2.3.2] - 2026-12-12
 
 - **macOS GUI**: Marked `.stl` as **OS default wins** with a locked toggle and a clear note in all 6 languages explaining that macOS's built-in Quick Look preview takes priority over third-party extensions.

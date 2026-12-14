@@ -59,6 +59,23 @@ fn main() {
                 }
                 return;
             }
+            #[cfg(windows)]
+            "--register-machine" => {
+                let src = args.get(2).map(PathBuf::from).or_else(registry::find_source_dll);
+                if let Err(e) = registry::register_machine(src.as_deref()) {
+                    eprintln!("Machine registration failed: {e}");
+                    std::process::exit(1);
+                }
+                return;
+            }
+            #[cfg(windows)]
+            "--unregister-machine" => {
+                if let Err(e) = registry::unregister_machine() {
+                    eprintln!("Machine unregistration failed: {e}");
+                    std::process::exit(1);
+                }
+                return;
+            }
             "--render" if args.len() >= 4 => {
                 // Usage: CADThumb-Setup.exe --render <in> <out.png> [size] [#RRGGBB] [light|white|dark|transparent|#RRGGBB]
                 let input = PathBuf::from(&args[2]);

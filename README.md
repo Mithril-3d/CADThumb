@@ -57,7 +57,10 @@
 
 ### Windows
 1. Download **`CADThumb-Setup.exe`** (standalone all-in-one installer, ~3.4 MB) or **`CADThumb-Windows-x64.zip`** from [Releases](https://github.com/Mithril-3d/CADThumb/releases).
-2. Run `CADThumb-Setup.exe`, choose extensions, model colors, and background style, then click **Apply (Install)** (no admin prompt required).
+2. Run `CADThumb-Setup.exe`, choose extensions, model colors, and background style, then click **Apply (Install)**.
+   - On first install or DLL updates, a UAC prompt appears once to register `CADThumb.dll` in `%ProgramFiles%\CADThumb` and `HKLM` (required for reliable thumbnail generation on Windows 11 24H2).
+   - If you cancel UAC or have no Administrator rights, CADThumb automatically falls back to per-user registration (`%LOCALAPPDATA%\CADThumb` + `HKCU`).
+   - Subsequent color, background, or extension changes do **not** require UAC.
 
 ### Linux (GNOME Files / Thunar / Nemo / Caja)
 - **Debian / Ubuntu (`.deb`)**:
@@ -79,14 +82,15 @@
    *(Note: On macOS, built-in Apple Quick Look previews such as `.stl` take precedence over third-party extensions; formats like `.step`, `.3mf`, `.gcode`, and `.sc` are rendered by CADThumb.)*
 
 ### What happens behind the scenes (Windows)?
-- `CADThumb-Setup.exe` extracts `CADThumb.dll` and copies itself into `%LOCALAPPDATA%\CADThumb\`.
-- It registers `CADThumb.dll` in your user registry (`HKCU\Software\Classes`) for the selected extensions, grants AppContainer read/execute permission to `%LOCALAPPDATA%\CADThumb`, and refreshes Windows' thumbnail cache without closing Explorer.
+- On first install or when updating `CADThumb.dll`, `CADThumb-Setup.exe` elevates once via UAC (`--register-machine`) to deploy `CADThumb.dll` into `%ProgramFiles%\CADThumb\`, register its COM CLSID in `HKLM\SOFTWARE\Classes\CLSID` and `Shell Extensions\Approved`, and remove any conflicting `HKCU` CLSID key.
+- If UAC is cancelled or unavailable, it automatically falls back to `%LOCALAPPDATA%\CADThumb\CADThumb.dll` + `HKCU\Software\Classes\CLSID` with AppContainer permissions.
+- Per-extension handler toggles, colors, and background settings are stored in `HKCU` and never trigger UAC once the current DLL is registered (identical DLL bytes skip rewriting completely).
 - **You can delete the downloaded `CADThumb-Setup.exe` (e.g. from your Desktop or Downloads) after applying** — thumbnails will keep working.
 - To change colors or extensions later, run `%LOCALAPPDATA%\CADThumb\CADThumb-Setup.exe`.
 
 ### Upgrading & Uninstall
 - **Upgrading**: Simply install or replace with the newer version on any OS — your colors, background settings, and original handler backups are preserved cleanly.
-- **Windows Uninstall**: Open **Windows Settings → Apps → Installed apps → CADThumb → Uninstall** (or click **Uninstall** inside `CADThumb-Setup.exe`). This removes `CADThumb.dll` and registry entries and automatically restores previous handlers (such as `F3D` or `Bambu Studio`).
+- **Windows Uninstall**: Open **Windows Settings → Apps → Installed apps → CADThumb → Uninstall** (or click **Uninstall** inside `CADThumb-Setup.exe`). If registered in `HKLM`, it elevates once (`--unregister-machine`) to remove `HKLM` entries and `%ProgramFiles%\CADThumb`, then removes `HKCU` entries and automatically restores previous handlers (such as `F3D` or `Bambu Studio`).
 - **macOS Uninstall**: Click **Uninstall** in `CADThumb.app` to remove settings, then move `/Applications/CADThumb.app` to Trash (the bundled Quick Look extension is removed with it).
 - **Linux Uninstall**: Run `sudo apt remove cadthumb` (`.deb`) or `./uninstall.sh` (`.tar.gz`).
 

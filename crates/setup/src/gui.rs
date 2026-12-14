@@ -137,13 +137,14 @@ fn build_init_json() -> String {
         .collect();
 
     format!(
-        "{{\"lang\":{},\"bgStyle\":{},\"bgColor\":{},\"iconDataUrl\":{},\"platform\":{},\"version\":{},\"formats\":[{}]}}",
+        "{{\"lang\":{},\"bgStyle\":{},\"bgColor\":{},\"iconDataUrl\":{},\"platform\":{},\"version\":{},\"regScope\":{},\"formats\":[{}]}}",
         json_escape(lang),
         saved.background_style,
         json_escape(&hex_of(saved.background_color)),
         json_escape(&icon_url),
         json_escape(if cfg!(windows) { "windows" } else { "linux" }),
         json_escape(env!("CARGO_PKG_VERSION")),
+        json_escape(registry::current_registration_scope()),
         formats.join(","),
     )
 }
@@ -287,7 +288,8 @@ pub fn run_gui() {
                     };
                     let js = match res {
                         Ok(_) => format!(
-                            "window.__onApplied({{\"ok\":true,\"handlers\":{}}});",
+                            "window.__onApplied({{\"ok\":true,\"regScope\":{},\"handlers\":{}}});",
+                            json_escape(registry::current_registration_scope()),
                             build_handlers_json()
                         ),
                         Err(e) => format!(
@@ -297,10 +299,30 @@ pub fn run_gui() {
                     };
                     let _ = proxy.send_event(UserEvent::EvalJs(js));
                 }
+            } else if msg == "upgrade-machine" {
+                let dll = registry::find_source_dll();
+                let res = if dll.is_none() && !registry::has_embedded_dll() {
+                    Err("CADThumb.dll not found.".to_string())
+                } else {
+                    registry::upgrade_to_machine_registration(dll.as_deref())
+                };
+                let js = match res {
+                    Ok(upgraded) => format!(
+                        "window.__onUpgraded({{\"ok\":true,\"upgraded\":{},\"regScope\":{}}});",
+                        upgraded,
+                        json_escape(registry::current_registration_scope())
+                    ),
+                    Err(e) => format!(
+                        "window.__onUpgraded({{\"ok\":false,\"error\":{}}});",
+                        json_escape(&e)
+                    ),
+                };
+                let _ = proxy.send_event(UserEvent::EvalJs(js));
             } else if msg == "uninstall" {
                 let js = match registry::uninstall() {
                     Ok(()) => format!(
-                        "window.__onUninstalled({{\"ok\":true,\"handlers\":{}}});",
+                        "window.__onUninstalled({{\"ok\":true,\"regScope\":{},\"handlers\":{}}});",
+                        json_escape(registry::current_registration_scope()),
                         build_handlers_json()
                     ),
                     Err(e) => format!(

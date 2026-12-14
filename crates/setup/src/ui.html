@@ -94,6 +94,44 @@
     color: var(--text-muted);
     border: 1px solid var(--border);
   }
+  .scope-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    display: none;
+  }
+  .scope-badge.machine {
+    display: inline-block;
+    color: var(--ok);
+    border-color: rgba(21, 122, 75, 0.35);
+    background: rgba(21, 122, 75, 0.08);
+  }
+  .scope-badge.user {
+    display: inline-block;
+    color: #9a5b00;
+    border-color: rgba(180, 110, 0, 0.35);
+    background: rgba(180, 110, 0, 0.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    .scope-badge.user { color: #f0b866; }
+  }
+  .upgrade-btn {
+    font-family: inherit;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    display: none;
+  }
+  .upgrade-btn:hover { background: var(--row-hover); border-color: var(--accent); }
+  .upgrade-btn.show { display: inline-block; }
   .select-ctrl {
     font-family: inherit;
     font-size: 12px;
@@ -479,6 +517,8 @@
       <img id="appIcon" alt="CADThumb">
       <span class="brand-title">CADThumb</span>
       <span class="ver-badge" id="verBadge"></span>
+      <span class="scope-badge" id="scopeBadge"></span>
+      <button class="upgrade-btn" id="btnUpgradeMachine"></button>
     </div>
     <select id="langSelect" class="select-ctrl" aria-label="Language">
       <option value="ja">日本語</option>
@@ -572,8 +612,14 @@ const I18N = {
     osNativeNote: "macOS の仕様により、この形式は OS 標準の Quick Look プレビューが優先されます。CADThumb の色・背景設定は反映されません。",
     offNote: "トグルを ON にすると CADThumb でサムネイルを生成します。",
     apply: "適用 (インストール)", uninstall: "アンインストール",
-    ready: "管理者権限不要 · 常駐なし · 元の担当アプリは自動バックアップ",
+    ready: "常駐なし · 初回のみ管理者権限で登録（通常設定は不要）· 元の担当アプリは自動バックアップ",
+    scopeMachine: "システム登録 (推奨)",
+    scopeUser: "ユーザー登録 (フォールバック)",
+    upgradeBtn: "システム登録に切替",
+    upgraded: "システム登録（Program Files / HKLM）へ切り替え、キャッシュを更新しました。",
+    upgradeCancelled: "管理者昇格がキャンセルされたため、ユーザー登録のまま維持します。",
     applied: "設定を適用しました。エクスプローラーのキャッシュを更新しました。",
+    appliedFallback: "ユーザー登録（HKCU）で適用しました。Win11 24H2 等で出ない場合は「システム登録に切替」をお試しください。",
     uninstalled: "アンインストールが完了し、以前の関連付けを復元しました。"
   },
   en: {
@@ -592,8 +638,14 @@ const I18N = {
     osNativeNote: "Due to macOS rules, the built-in Quick Look preview takes priority for this format. CADThumb colors and background are not applied.",
     offNote: "Turn the toggle ON to render thumbnails with CADThumb.",
     apply: "Apply (Install)", uninstall: "Uninstall",
-    ready: "No admin required · No background daemon · Previous handlers backed up",
+    ready: "No background daemon · Admin only on first install · Previous handlers backed up",
+    scopeMachine: "System (Recommended)",
+    scopeUser: "User (Fallback)",
+    upgradeBtn: "Switch to System",
+    upgraded: "Switched to System registration (Program Files / HKLM) and refreshed cache.",
+    upgradeCancelled: "Elevation was cancelled; keeping User registration.",
     applied: "Settings applied. Explorer thumbnail cache has been refreshed.",
+    appliedFallback: "Applied with User registration (HKCU). If thumbnails do not appear on Win11 24H2, try Switch to System.",
     uninstalled: "Uninstalled and restored previous handlers."
   },
   zh: {
@@ -612,8 +664,14 @@ const I18N = {
     osNativeNote: "受 macOS 规则限制，此格式优先使用系统自带的快速查看预览，CADThumb 的颜色和背景设置不会生效。",
     offNote: "开启开关即可由 CADThumb 生成缩略图。",
     apply: "应用 (安装)", uninstall: "卸载",
-    ready: "无需管理员权限 · 无后台常驻 · 自动备份原有程序",
+    ready: "无后台常驻 · 仅首次安装需管理员权限（日常设置无需）· 自动备份原有程序",
+    scopeMachine: "系统注册 (推荐)",
+    scopeUser: "用户注册 (回退)",
+    upgradeBtn: "切换为系统注册",
+    upgraded: "已切换为系统注册（Program Files / HKLM）并刷新缓存。",
+    upgradeCancelled: "已取消管理员提权，保持用户注册模式。",
     applied: "设置已应用，已刷新资源管理器缩略图缓存。",
+    appliedFallback: "已以用户注册（HKCU）应用。若 Win11 24H2 不显示缩略图，请尝试切换为系统注册。",
     uninstalled: "卸载完成，已还原先前的文件关联。"
   },
   ko: {
@@ -632,8 +690,14 @@ const I18N = {
     osNativeNote: "macOS 규칙에 따라 이 형식은 OS 기본 훑어보기 미리보기가 우선합니다. CADThumb의 색상과 배경 설정은 적용되지 않습니다.",
     offNote: "토글을 켜면 CADThumb에서 썸네일을 생성합니다.",
     apply: "적용 (설치)", uninstall: "제거",
-    ready: "관리자 권한 불필요 · 상주 없음 · 기존 담당 앱 자동 백업",
+    ready: "상주 없음 · 최초 설치 시만 관리자 권한 필요 (일반 설정 불필요) · 기존 담당 앱 자동 백업",
+    scopeMachine: "시스템 등록 (권장)",
+    scopeUser: "사용자 등록 (폴백)",
+    upgradeBtn: "시스템 등록으로 전환",
+    upgraded: "시스템 등록(Program Files / HKLM)으로 전환하고 캐시를 갱신했습니다.",
+    upgradeCancelled: "관리자 승격이 취소되어 사용자 등록을 유지합니다.",
     applied: "설정이 적용되었습니다. 탐색기 썸네일 캐시를 갱신했습니다.",
+    appliedFallback: "사용자 등록(HKCU)으로 적용했습니다. Win11 24H2 등에서 표시되지 않으면 시스템 등록 전환을 시도하세요.",
     uninstalled: "제거가 완료되었으며 이전 연결을 복원했습니다."
   },
   de: {
@@ -652,8 +716,14 @@ const I18N = {
     osNativeNote: "Aufgrund von macOS-Regeln hat die integrierte Quick-Look-Vorschau für dieses Format Vorrang. CADThumb-Farben und -Hintergrund werden nicht angewendet.",
     offNote: "Schalten Sie den Regler ein, um CADThumb zu verwenden.",
     apply: "Anwenden (Installieren)", uninstall: "Deinstallieren",
-    ready: "Ohne Admin · Kein Hintergrunddienst · Vorherige Handler gesichert",
+    ready: "Kein Hintergrunddienst · Admin nur bei Erstinstallation · Vorherige Handler gesichert",
+    scopeMachine: "System (Empfohlen)",
+    scopeUser: "Benutzer (Fallback)",
+    upgradeBtn: "Auf System wechseln",
+    upgraded: "Auf Systemregistrierung (Program Files / HKLM) umgestellt und Cache aktualisiert.",
+    upgradeCancelled: "Admin-Freigabe abgebrochen; Benutzerregistrierung bleibt aktiv.",
     applied: "Einstellungen angewendet. Explorer-Vorschaucache aktualisiert.",
+    appliedFallback: "Mit Benutzerregistrierung (HKCU) angewendet. Falls unter Win11 24H2 keine Vorschau erscheint, auf System wechseln.",
     uninstalled: "Deinstalliert und vorherige Zuordnungen wiederhergestellt."
   },
   fr: {
@@ -672,8 +742,14 @@ const I18N = {
     osNativeNote: "En raison des règles de macOS, l'aperçu Quick Look intégré est prioritaire pour ce format. Les couleurs et l'arrière-plan CADThumb ne sont pas appliqués.",
     offNote: "Activez l'interrupteur pour utiliser CADThumb.",
     apply: "Appliquer (Installer)", uninstall: "Désinstaller",
-    ready: "Sans admin · Sans service en arrière-plan · Sauvegarde automatique",
+    ready: "Sans service en arrière-plan · Admin requis uniquement à la 1re installation · Sauvegarde auto",
+    scopeMachine: "Système (Recommandé)",
+    scopeUser: "Utilisateur (Secours)",
+    upgradeBtn: "Passer en Système",
+    upgraded: "Basculé en inscription Système (Program Files / HKLM) et cache actualisé.",
+    upgradeCancelled: "Élévation annulée ; inscription Utilisateur conservée.",
     applied: "Paramètres appliqués. Cache de l'Explorateur actualisé.",
+    appliedFallback: "Appliqué en mode Utilisateur (HKCU). Sur Win11 24H2, essayez « Passer en Système » si besoin.",
     uninstalled: "Désinstallation terminée et associations restaurées."
   }
 };
@@ -705,6 +781,7 @@ window.__onInit = function(data) {
   state.bgColor = (data.bgColor || "#F0F4F8").toUpperCase();
   state.formats = data.formats || [];
   state.platform = data.platform || "windows";
+  state.regScope = data.regScope || "";
   document.getElementById("verBadge").textContent = data.version ? "v" + data.version : "";
   const firstOn = state.formats.find(f => f.checked && !f.embedded) || state.formats[0];
   if (firstOn) state.selectedExt = firstOn.ext;
@@ -721,12 +798,25 @@ window.__onPreview = function(dataUrl) {
 
 window.__onApplied = function(data) {
   if (data.ok) {
+    if (typeof data.regScope === "string") state.regScope = data.regScope;
     for (const u of data.handlers) {
       const f = state.formats.find(x => x.ext === u.ext);
       if (f) f.handler = u.handler;
     }
+    renderScopeBadge();
     renderRows();
-    setStatus(t().applied, "ok");
+    const msg = (state.platform === "windows" && state.regScope === "user") ? t().appliedFallback : t().applied;
+    setStatus(msg, "ok");
+  } else {
+    setStatus(data.error || "Error", "err");
+  }
+};
+
+window.__onUpgraded = function(data) {
+  if (data.ok) {
+    if (typeof data.regScope === "string") state.regScope = data.regScope;
+    renderScopeBadge();
+    setStatus(data.upgraded ? t().upgraded : t().upgradeCancelled, data.upgraded ? "ok" : "");
   } else {
     setStatus(data.error || "Error", "err");
   }
@@ -734,6 +824,7 @@ window.__onApplied = function(data) {
 
 window.__onUninstalled = function(data) {
   if (data.ok) {
+    if (typeof data.regScope === "string") state.regScope = data.regScope;
     for (const u of data.handlers) {
       const f = state.formats.find(x => x.ext === u.ext);
       if (f) { f.handler = u.handler; f.checked = false; }
@@ -744,6 +835,29 @@ window.__onUninstalled = function(data) {
     setStatus(data.error || "Error", "err");
   }
 };
+
+function renderScopeBadge() {
+  const badge = document.getElementById("scopeBadge");
+  const upBtn = document.getElementById("btnUpgradeMachine");
+  if (!badge || !upBtn) return;
+  if (state.platform !== "windows" || !state.regScope || state.regScope === "none") {
+    badge.className = "scope-badge";
+    badge.textContent = "";
+    upBtn.className = "upgrade-btn";
+    return;
+  }
+  const tr = t();
+  if (state.regScope === "machine") {
+    badge.className = "scope-badge machine";
+    badge.textContent = tr.scopeMachine;
+    upBtn.className = "upgrade-btn";
+  } else {
+    badge.className = "scope-badge user";
+    badge.textContent = tr.scopeUser;
+    upBtn.className = "upgrade-btn show";
+    upBtn.textContent = tr.upgradeBtn;
+  }
+}
 
 function setStatus(msg, cls) {
   const el = document.getElementById("statusText");
@@ -774,6 +888,7 @@ function renderAll() {
   document.getElementById("lblModelColor").textContent = tr.modelColor;
   document.getElementById("btnApply").textContent = tr.apply;
   document.getElementById("btnUninstall").textContent = tr.uninstall;
+  renderScopeBadge();
 
   // Tabs
   const tabsEl = document.getElementById("tabs");
@@ -1017,6 +1132,9 @@ document.getElementById("btnApply").onclick = () => {
 };
 document.getElementById("btnUninstall").onclick = () => {
   send("uninstall");
+};
+document.getElementById("btnUpgradeMachine").onclick = () => {
+  send("upgrade-machine");
 };
 
 window.addEventListener("DOMContentLoaded", () => send("init"));
